@@ -1,9 +1,12 @@
 {
   "run_id": "20261128_221119_6853e213",
-  "phase": "capture",
+  "phase": "result",
   "files": {
-    "analysis.json": "25a204c58e558fe999b831b77d6dc1ff189dcde6b777c33d06dfec3ce24faae1",
+    "analysis.json": "93f605b099c4ef8f4ec60c95d34836b952ff689d0f414ff0479c3131823aecb8",
+    "brief.md": "ddcaa0f65bc8b312ded68166315d8b4378a8cf0bb842e7637c3912ab5307dbe9",
+    "bundle.json": "c1cf79758c861e45bc33ae9b6a8c875426f9247aaae05db3d5cf21337ec0cd82",
     "charts.json": "ebe668f9a33faaee0aa1f4bc941ee52bc5645da0cde5c84b6d484b8eeb7fa014",
+    "dashboard.html": "0466e8aae73c5d655c3592d6a215cbe84365fc95f5239b5ca3ce93b1a7b85c30",
     "dashboard_data.json": "8aadac4da357109fe5821810cf31718b656287f438b98028a1a738098de00842",
     "fetch_timings.json": "a3d1e7474fbc30411586fd993e607749fe1593d7bde02b04b6e75582fe265924",
     "history.sqlite.gz": "9affb398e8af8703072f7876a9dc9e3845f41ce6a65b1fc99483fb2a5f35eca5",
@@ -12,8 +15,11 @@
     "jpy_carry_analysis.json": "a7488c959cc8cc06250e9e5d33ba099f5ae84bc752c6aef7165eeb1382f6b6c6",
     "jpy_carry_history.json": "c245ec129a7781c194b66bf81596cd84f82d07407cf333bea833de8ffcc66426",
     "jpy_carry_model_input.json": "08e0f6f1f0248bc891aeaabbedfb6db62a7808d4c2227ce280910cf5c0337c01",
+    "manifest.json": "1c3a9dc0dc5dc2cab344334d5273e60ca456532af2c22b9aff659cc52fa579f1",
     "model_input.json": "0280b7385b92ead4765e629042df8e0dae97b626c95c527a89e144bb07d49e37",
     "options_capture.json": "5efc37a7e4eac7b38b7112bba5795bd3ef0b14e85ee1727581111cedd97becbd",
+    "research_record.json": "788857c18c6ea58fbbd2e9f6144dc53333845a9c222f272d5c5dfd6425d19d7c",
+    "research_review.json": "9318c2565edc5529c3914ee894f41200a9349a16da8305090550c8320117ed44",
     "snapshot.json": "d9d95faa9d1b744c6aed57115e227577c1e849788e28cbfafff08956ac6973a1"
   },
   "history_database_sha256": "debbd27a11de4942675a6302ab1c266ba9eef73a6734161fae2a05f44d33e4ec"
