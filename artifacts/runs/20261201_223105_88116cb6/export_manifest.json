@@ -1,0 +1,26 @@
+{
+  "run_id": "20261201_223105_88116cb6",
+  "phase": "result",
+  "files": {
+    "analysis.json": "548c2513c22cbf3e4c50bffd0acf6045af43474e9bfc980a20fef62b0d55aceb",
+    "brief.md": "0640f99b85ea7dc9eaa420593c3c9af80b0cae650aef8787714b341b44f5901b",
+    "bundle.json": "e0d07c9b2c131c9e87d8b11a1e4fd37c95f826fe56d9382275811f2ff45dc5bd",
+    "charts.json": "d5568d75c5baee1dbc9a9406c4fa020044d110dd9a7a5cc8f16c2f55257dba2c",
+    "dashboard.html": "f8cafc23f04dbcada77b97ce39ce2b6a1e77813e6def5f3b23bc1b0fb92547b9",
+    "dashboard_data.json": "68e27d5ad634676d7d79bc1134847d98417b8b0a302ede77f9701b792ac24c4a",
+    "fetch_timings.json": "16b859aa70adc9f360a10da7b9461cda6e40e3caeb220b7622aad377a87a8a06",
+    "history.sqlite.gz": "9b0629e218747d866e82a8f9d4f828bd573f4b983b2054f081e32da4d5343e62",
+    "history_coverage.json": "8cdcacd7ef294d4c375840874cd44b31c77cb79effe1ac52499172c5ce055435",
+    "investment_market_context.json": "0a518573fe591158a7a6ace03a5c7216fbc57a895eba54bc62ca80be3179c1fc",
+    "jpy_carry_analysis.json": "b921cf94edf34b05407c8e5eb22ee778acd3f63fb2db8932640c5b30040d66de",
+    "jpy_carry_history.json": "be0b0f814068767052603596e7dac52160f5dfc852ab3875f9b478bcbe27e1f3",
+    "jpy_carry_model_input.json": "600bc11839060af5e966fc344d0a4a60d8baa5bbb2dfac299918afde0a1e0ee5",
+    "manifest.json": "e25f4ba1aa8a9ee05fde7e9c3f8fd019d38290f18b93a2f601e86b5078edfe45",
+    "model_input.json": "8fe263b36bc0495ca79dc1662794dac0b7b33a38fb99d3269d7d5e7659058e91",
+    "options_capture.json": "83286d36c880a0d54ebb4d6909e3cac0356fe46f5863a3012eef36559e667eda",
+    "research_record.json": "f074f953cf672d2ddd5fd27ae855dbb03c7a2cebdab4b3ef949255b69da3161b",
+    "research_review.json": "a9519d9efe066b001fc56793a46d37f7008f56faa2b1f4a7c95531b9ee41f897",
+    "snapshot.json": "5db87eecc871afdfcb1b6808b433c50bb51cb0b61539aa2edcda7a21c97eaa3f"
+  },
+  "history_database_sha256": "0f8925ca47f683433662270389d9466fbdd9fdbdbf6763dd6df9a98da6df2487"
+}
