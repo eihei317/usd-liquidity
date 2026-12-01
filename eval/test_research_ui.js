@@ -80,6 +80,16 @@ async function main() {
   context.renderOptions({...options, model: {...options.model, status: "partial_latest"},
     chain: {...options.chain, status: "stale", input_status: ["invalid"]}});
   assert.match(panel.textContent, /最新一期未配对.*5.12 个百分点.*行情已滞后.*另有输入未通过校验.*2.5 亿美元/);
+  const pendingVix = {...options.model, status: "partial_latest", as_of: "2026-11-27"};
+  const pairingAudit = {latest_sp500_as_of: "2026-11-30", latest_vix_as_of: "2026-11-27",
+    missing_vix_dates: ["2026-11-30"]};
+  context.renderOptions({...options, model: pendingVix}, {model: pairingAudit});
+  assert.match(panel.textContent, /标普500已更新至 2026-11-30，FRED 的 VIX 收盘值目前只到 2026-11-27，等待同日 VIX。.*最近可比读数.*观测日 2026-11-27/);
+  assert.doesNotMatch(panel.textContent, /最新一期未配对/);
+  context.renderOptions({...options, model: {...pendingVix, pairing_message: "等待同日 VIX。"}});
+  assert.match(panel.textContent, /等待同日 VIX。.*最近可比读数/);
+  context.renderOptions({...options, model: {...pendingVix, status: "ok", as_of: "2026-11-30"}});
+  assert.doesNotMatch(panel.textContent, /等待同日|最近可比读数/);
   const renderedCharts = [];
   context.Chart = class { constructor(_canvas, config) { renderedCharts.push(config); } destroy() {} };
   const points = [{date: "2025-11-21", value: 1}, {date: "2026-11-20", value: 2}];

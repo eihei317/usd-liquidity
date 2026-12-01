@@ -175,7 +175,7 @@ def _option_evidence(fact, fid):
             statement += f"，较{previous_date}的读数{movement}"
     text = (fact.get("as_of") or "观测日期未知") + "，" + statement + "。"
     if status == "partial_latest":
-        text += "最新一期的来源未能配对，以上为最近一次可比观测。"
+        text += fact.get("pairing_message") or "最新一期的来源未能配对，以上为最近一次可比观测。"
     return text + reference
 
 

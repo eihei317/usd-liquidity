@@ -425,30 +425,41 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
   }
   root.appendChild(el("p", "", "Delta 表示期权价格对指数涨跌有多敏感，Gamma 表示这种敏感度变得有多快。若做市商整体持有负 Gamma，指数越涨，他们为对冲而追买的需求可能越大。"));
   const readings = [
-    [options.volatility_spread, "标普500 · 期权隐含波动率与近期实际波动", "VIX 减去过去21个交易日收益率的年化波动率，差值为", "个波动率点",
+    ["volatility_spread", "标普500 · 期权隐含波动率与近期实际波动", "VIX 减去过去21个交易日收益率的年化波动率，差值为", "个波动率点",
       "正值表示期权反映的未来30天波动幅度高于近期已实现波动，负值表示低于近期已实现波动。"],
-    [options.model, "标普500平值期权 · 30天模型", "指数上涨1%时，模型估算期权 Delta 增加", "个百分点",
+    ["model", "标普500平值期权 · 30天模型", "指数上涨1%时，模型估算期权 Delta 增加", "个百分点",
       "取同日 VIX 作为波动率假设，行权价等于指数点位。这项读数会随 VIX 变化。"],
-    [options.open_interest_share, "标普500股指期货市场 · 期权未平仓量占比", "以期货等值计，期权占该市场总未平仓量的", "%",
+    ["open_interest_share", "标普500股指期货市场 · 期权未平仓量占比", "以期货等值计，期权占该市场总未平仓量的", "%",
       "计算覆盖全部参与者。将合并报表总持仓减去仅期货持仓，再除以合并报表总持仓。"],
-    [options.positioning, "标普500股指期货期权 · 交易商方向敞口", "交易商期权净敞口折算为", "手股指期货",
+    ["positioning", "标普500股指期货期权 · 交易商方向敞口", "交易商期权净敞口折算为", "手股指期货",
       "取 CFTC 两张持仓报表中交易商净持仓之差。正数代表净多，负数代表净空。"]
   ];
-  readings.forEach(([fact, title, prefix, unit, note]) => {
+  readings.forEach(([key, title, prefix, unit, note]) => {
+    const fact = options[key];
     if (!fact) return;
     const section = el("div", "options-row");
     section.appendChild(el("h3", "", title));
     if (["ok", "stale", "partial_latest"].includes(fact?.status) && Number.isFinite(fact.value)) {
-      const freshness = {stale: "上次读数（已滞后）· ", partial_latest: "最新一期未配对，最近可比读数 · "};
-      const weekly = fact === options.positioning;
+      const freshness = {stale: "上次读数（已滞后）· ", partial_latest: "最近可比读数 · "};
+      if (fact.status === "partial_latest") {
+        const audit = coverage?.[key];
+        let message = fact.pairing_message;
+        // Older published bundles already carry source dates in the coverage audit.
+        if (!message && audit?.latest_vix_as_of && audit.latest_sp500_as_of > audit.latest_vix_as_of &&
+            audit.missing_vix_dates?.includes(audit.latest_sp500_as_of)) {
+          message = `标普500已更新至 ${audit.latest_sp500_as_of}，FRED 的 VIX 收盘值目前只到 ${audit.latest_vix_as_of}，等待同日 VIX。`;
+        }
+        section.appendChild(el("p", "options-meta", message || "最新一期未配对。"));
+      }
+      const weekly = key === "positioning";
       const direction = weekly && fact.value !== 0 ? (fact.value < 0 ? "净空 " : "净多 ") : "";
       const level = weekly ? Math.abs(fact.value) : fact.value;
       let reading = (freshness[fact.status] || "") + prefix + " " + direction + optionNumber(level) + (unit === "%" ? "" : " ") + unit + "。";
       if (weekly && Number.isFinite(fact.change) && fact.previous_as_of) {
         reading += fact.change === 0 ? "与上周持平。" : "较上周向" + (fact.change < 0 ? "净空" : "净多") + "方向变动 " + optionNumber(Math.abs(fact.change)) + " 手。";
       }
-      const spread = fact === options.volatility_spread;
-      const share = fact === options.open_interest_share;
+      const spread = key === "volatility_spread";
+      const share = key === "open_interest_share";
       if ((spread || share) && Number.isFinite(fact.change) && fact.previous_as_of) {
         reading += "较 " + fact.previous_as_of + (fact.change === 0 ? " 持平。" :
           (fact.change > 0 ? " 上升 " : " 下降 ") + optionNumber(Math.abs(fact.change)) + (spread ? " 个波动率点。" : " 个百分点。"));

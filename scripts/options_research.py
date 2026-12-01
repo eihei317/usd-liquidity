@@ -181,6 +181,22 @@ def _chart_gaps(coverage, *fields):
     return dates
 
 
+def _equity_pairing_message(history):
+    if history["status"] != "partial_latest":
+        return ""
+    coverage = history["coverage"]
+    spot_day = coverage["latest_sp500_as_of"]
+    vix_day = coverage["latest_vix_as_of"]
+    if (spot_day and vix_day and spot_day > vix_day
+            and spot_day in coverage.get("missing_vix_dates", [])):
+        return f"标普500已更新至 {spot_day}，FRED 的 VIX 收盘值目前只到 {vix_day}，等待同日 VIX。"
+    if vix_day and vix_day in coverage.get("missing_sp500_dates", []):
+        return f"已有 {vix_day} 的 VIX 收盘值，同日标普500收盘值缺失。"
+    if spot_day in coverage.get("insufficient_window_dates", []):
+        return f"截至 {spot_day} 的标普500收盘序列尚不足以计算近期实际波动率。"
+    return ""
+
+
 def attach_options(package, snapshot, market, capture, db):
     from .option_positioning import build_positioning_history
 
@@ -209,6 +225,9 @@ def attach_options(package, snapshot, market, capture, db):
     spread_fact.update(measurement=spread["metadata"]["method_version"], source_statuses=spread["source_statuses"],
                        method=spread["metadata"]["method"], limitations=spread["metadata"]["limitations"],
                        stale_days=spread["stale_days"], reference=_prior_reference(spread["points"], 252))
+    for fact, history in ((model_fact, model), (spread_fact, spread)):
+        if message := _equity_pairing_message(history):
+            fact["pairing_message"] = message
     if spread["points"]:
         end = spread["points"][-1]
         spread_fact.update(vix_pct=end["vix_pct"], realized_vol_pct=end["realized_vol_pct"],

@@ -198,6 +198,31 @@ class OptionIntegration(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             pipeline.require_history_complete(self.audit())
 
+    def test_detects_unpublished_vix_endpoint_then_pairs_when_it_arrives(self):
+        self.context["price_history"]["SP500"].append({"date": "2026-11-24", "value": 5050})
+        package = self.prepare(True)
+        options = package["data"]["facts"]["investment"]["options"]
+        for key in ("model", "volatility_spread"):
+            fact = options[key]
+            self.assertEqual((fact["status"], fact["as_of"]), ("partial_latest", "2026-11-23"))
+            self.assertIn("FRED 的 VIX 收盘值目前只到 2026-11-23", fact["pairing_message"])
+            self.assertIn("标普500已更新至 2026-11-24", fact["pairing_message"])
+            self.assertEqual(self.history(fact["fact_id"])[-1][0], "2026-11-23")
+
+        snapshot = pipeline.read(self.latest / "snapshot.json")
+        vix = snapshot["metrics"][0]
+        vix.update(as_of="2026-11-24", value=25)
+        vix["extra"]["history"].append({"date": "2026-11-24", "value": 25})
+        pipeline.atomic(self.latest / "snapshot.json", snapshot)
+        package["data"]["facts"]["canonical_metrics"][0].update(as_of="2026-11-24", value=25)
+        pipeline.atomic(self.latest / "model_input.json", package)
+        options = self.prepare(True)["data"]["facts"]["investment"]["options"]
+        for key in ("model", "volatility_spread"):
+            fact = options[key]
+            self.assertEqual((fact["status"], fact["as_of"]), ("ok", "2026-11-24"))
+            self.assertNotIn("pairing_message", fact)
+            self.assertEqual(self.history(fact["fact_id"])[-1][0], "2026-11-24")
+
     def test_replay_of_older_capture_does_not_import_present_day_chain_or_cftc(self):
         pipeline.atomic(self.local / "first.json", local_file("20"))
         self.prepare(True)
