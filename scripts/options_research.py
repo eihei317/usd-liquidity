@@ -252,12 +252,17 @@ def attach_options(package, snapshot, market, capture, db):
             fact.update({k: last[k] for k in (*legs, "contract_multiplier", "change")})
             if last["change"] is None:
                 fact.update(previous=None, previous_as_of=None)
+        if history["status"] == "partial_latest":
+            coverage = history["coverage"]
+            missing = [(day, name) for field, name in (("missing_combined_dates", "期货与期权合并报表"),
+                                                       ("missing_futures_only_dates", "仅期货报表"))
+                       for day in coverage[field] if day > fact["as_of"]]
+            if missing:
+                day, name = max(missing)
+                fact["pairing_message"] = f"CFTC 的 {day} 持仓还缺可用的{name}，等待两表齐全。"
     chain, chain_series = _chain_history(capture, stamp)
-    limit = {"fact_id": "coverage:spx_dealer_gamma", "status": "missing", "as_of": stamp[:10],
-             "message": "缺少按参与者分拆的做市商净 Gamma 与实际对冲成交。当前输入无法确认做市商对冲方向或 Gamma 挤压。"}
-    options = {"model": model_fact, "positioning": pos_fact, "volatility_spread": spread_fact,
-               "open_interest_share": share_fact, "chain": chain, "coverage_facts": [limit]}
-    data["investment"]["options"] = options
+    readings = {"model": model_fact, "positioning": pos_fact, "volatility_spread": spread_fact,
+                "open_interest_share": share_fact}
     series = {fact["fact_id"]: (fact["name"], fact["unit"], fact["source"], history["points"])
               for fact, history in ((spread_fact, spread), (share_fact, share), (model_fact, model), (pos_fact, position))}
     series[REALIZED_ID] = ("标普500近21个交易日的年化实际波动率", "%", "FRED SP500", spread["realized_points"])
@@ -296,4 +301,16 @@ def attach_options(package, snapshot, market, capture, db):
                          "missing_snapshot_dates": missing_snapshots,
                          "missing_fact_dates": {fid: sorted(observed_chain_days - {p["date"] for p in points}) for fid, points in chain_series.items()},
                          "available_snapshots": len(capture.get("chains", []))}}
-    return audit, details, charts
+    source_statuses = {f"CFTC {name}": status for name, status in position["source_statuses"].items()}
+    source_failures = [f"{name}: {status}" for name, status in source_statuses.items() if status != "ok"]
+    source_failures.extend(f"{name}: {status}" for name, status in model["source_statuses"].items()
+                           if status not in ("ok", "stale"))
+    displayed = {key: fact for key, fact in readings.items()
+                 if fact["value"] is not None and fact["status"] in ("ok", "partial_latest", "stale")}
+    usable = {key: fact for key, fact in displayed.items() if fact["status"] == "ok"}
+    if chain["facts"] and chain["status"] in ("ok", "stale"):
+        displayed["chain"] = chain
+        if chain["status"] == "ok":
+            usable["chain"] = chain
+    data["investment"]["options"] = usable
+    return audit, details, charts, displayed, source_failures

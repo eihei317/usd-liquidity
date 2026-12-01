@@ -423,7 +423,9 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
     appendOptionsCoverage(root, coverage);
     return;
   }
-  root.appendChild(el("p", "", "Delta 表示期权价格对指数涨跌有多敏感，Gamma 表示这种敏感度变得有多快。若做市商整体持有负 Gamma，指数越涨，他们为对冲而追买的需求可能越大。"));
+  if (Number.isFinite(options.model?.value)) {
+    root.appendChild(el("p", "", "Delta 表示期权价格对指数涨跌有多敏感，Gamma 表示这种敏感度变得有多快。"));
+  }
   const readings = [
     ["volatility_spread", "标普500 · 期权隐含波动率与近期实际波动", "VIX 减去过去21个交易日收益率的年化波动率，差值为", "个波动率点",
       "正值表示期权反映的未来30天波动幅度高于近期已实现波动，负值表示低于近期已实现波动。"],
@@ -436,56 +438,52 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
   ];
   readings.forEach(([key, title, prefix, unit, note]) => {
     const fact = options[key];
-    if (!fact) return;
+    if (!["ok", "stale", "partial_latest"].includes(fact?.status) || !Number.isFinite(fact.value)) return;
     const section = el("div", "options-row");
     section.appendChild(el("h3", "", title));
-    if (["ok", "stale", "partial_latest"].includes(fact?.status) && Number.isFinite(fact.value)) {
-      const freshness = {stale: "上次读数（已滞后）· ", partial_latest: "最近可比读数 · "};
-      if (fact.status === "partial_latest") {
-        const audit = coverage?.[key];
-        let message = fact.pairing_message;
-        // Older published bundles already carry source dates in the coverage audit.
-        if (!message && audit?.latest_vix_as_of && audit.latest_sp500_as_of > audit.latest_vix_as_of &&
-            audit.missing_vix_dates?.includes(audit.latest_sp500_as_of)) {
-          message = `标普500已更新至 ${audit.latest_sp500_as_of}，FRED 的 VIX 收盘值目前只到 ${audit.latest_vix_as_of}，等待同日 VIX。`;
-        }
-        section.appendChild(el("p", "options-meta", message || "最新一期未配对。"));
+    const freshness = {stale: "上次读数（已滞后）· ", partial_latest: "最近可比读数 · "};
+    if (fact.status === "partial_latest") {
+      const audit = coverage?.[key];
+      let message = fact.pairing_message;
+      // Older published bundles already carry source dates in the coverage audit.
+      if (!message && audit?.latest_vix_as_of && audit.latest_sp500_as_of > audit.latest_vix_as_of &&
+          audit.missing_vix_dates?.includes(audit.latest_sp500_as_of)) {
+        message = `标普500已更新至 ${audit.latest_sp500_as_of}，FRED 的 VIX 收盘值目前只到 ${audit.latest_vix_as_of}，等待同日 VIX。`;
       }
-      const weekly = key === "positioning";
-      const direction = weekly && fact.value !== 0 ? (fact.value < 0 ? "净空 " : "净多 ") : "";
-      const level = weekly ? Math.abs(fact.value) : fact.value;
-      let reading = (freshness[fact.status] || "") + prefix + " " + direction + optionNumber(level) + (unit === "%" ? "" : " ") + unit + "。";
-      if (weekly && Number.isFinite(fact.change) && fact.previous_as_of) {
-        reading += fact.change === 0 ? "与上周持平。" : "较上周向" + (fact.change < 0 ? "净空" : "净多") + "方向变动 " + optionNumber(Math.abs(fact.change)) + " 手。";
-      }
-      const spread = key === "volatility_spread";
-      const share = key === "open_interest_share";
-      if ((spread || share) && Number.isFinite(fact.change) && fact.previous_as_of) {
-        reading += "较 " + fact.previous_as_of + (fact.change === 0 ? " 持平。" :
-          (fact.change > 0 ? " 上升 " : " 下降 ") + optionNumber(Math.abs(fact.change)) + (spread ? " 个波动率点。" : " 个百分点。"));
-      }
-      section.appendChild(el("p", "", reading));
-      let inputs = "";
-      if (spread && Number.isFinite(fact.vix_pct) && Number.isFinite(fact.realized_vol_pct)) {
-        inputs = "VIX 为 " + optionNumber(fact.vix_pct) + "%，已实现波动率为 " + optionNumber(fact.realized_vol_pct) + "%。";
-      } else if (share && Number.isFinite(fact.combined_oi) && Number.isFinite(fact.futures_only_oi)) {
-        inputs = "合并报表共 " + optionNumber(fact.combined_oi) + " 手期货等值，仅期货报表共 " + optionNumber(fact.futures_only_oi) + " 手。";
-      }
-      section.appendChild(el("p", "options-meta", inputs + note));
-      if (spread || share) appendOptionReference(section, fact, spread ? 252 : 52, spread ? "个波动率点" : "%");
-    } else {
-      section.appendChild(el("p", "", fact?.message || "本期缺少有效读数。"));
+      section.appendChild(el("p", "options-meta", message || "最新一期未配对。"));
     }
-    if (fact) appendOptionSource(section, fact, [fact.as_of && "观测日 " + fact.as_of]);
+    const weekly = key === "positioning";
+    const direction = weekly && fact.value !== 0 ? (fact.value < 0 ? "净空 " : "净多 ") : "";
+    const level = weekly ? Math.abs(fact.value) : fact.value;
+    let reading = (freshness[fact.status] || "") + prefix + " " + direction + optionNumber(level) + (unit === "%" ? "" : " ") + unit + "。";
+    if (weekly && Number.isFinite(fact.change) && fact.previous_as_of) {
+      reading += fact.change === 0 ? "与上周持平。" : "较上周向" + (fact.change < 0 ? "净空" : "净多") + "方向变动 " + optionNumber(Math.abs(fact.change)) + " 手。";
+    }
+    const spread = key === "volatility_spread";
+    const share = key === "open_interest_share";
+    if ((spread || share) && Number.isFinite(fact.change) && fact.previous_as_of) {
+      reading += "较 " + fact.previous_as_of + (fact.change === 0 ? " 持平。" :
+        (fact.change > 0 ? " 上升 " : " 下降 ") + optionNumber(Math.abs(fact.change)) + (spread ? " 个波动率点。" : " 个百分点。"));
+    }
+    section.appendChild(el("p", "", reading));
+    let inputs = "";
+    if (spread && Number.isFinite(fact.vix_pct) && Number.isFinite(fact.realized_vol_pct)) {
+      inputs = "VIX 为 " + optionNumber(fact.vix_pct) + "%，已实现波动率为 " + optionNumber(fact.realized_vol_pct) + "%。";
+    } else if (share && Number.isFinite(fact.combined_oi) && Number.isFinite(fact.futures_only_oi)) {
+      inputs = "合并报表共 " + optionNumber(fact.combined_oi) + " 手期货等值，仅期货报表共 " + optionNumber(fact.futures_only_oi) + " 手。";
+    }
+    section.appendChild(el("p", "options-meta", inputs + note));
+    if (spread || share) appendOptionReference(section, fact, spread ? 252 : 52, spread ? "个波动率点" : "%");
+    appendOptionSource(section, fact, [fact.as_of && "观测日 " + fact.as_of]);
     root.appendChild(section);
   });
   const chain = options.chain || {};
-  const section = el("div", "options-row");
-  section.appendChild(el("h3", "", "SPX 与 SPXW · 真实期权链"));
   const facts = Array.isArray(chain.facts) ? chain.facts : [];
   const byId = new Map(facts.filter(fact => ["ok", "stale"].includes(fact.status) && Number.isFinite(fact.value)).map(fact => [fact.fact_id, fact.value]));
   const gross = byId.get("option:SPX:gross_gamma_1pct");
   if (["ok", "stale"].includes(chain.status) && Number.isFinite(gross)) {
+    const section = el("div", "options-row");
+    section.appendChild(el("h3", "", "SPX 与 SPXW · 真实期权链"));
     if (chain.status === "stale") section.appendChild(el("p", "", "以下为上次完整观测，行情已滞后。"));
     if (chain.input_status?.length) section.appendChild(el("p", "", "本次另有输入未通过校验，以下读数取标注日期的最近合格快照。"));
     section.appendChild(el("p", "", "按各合约未平仓量和 Gamma 计算。缺少做市商持仓方向，以下按绝对值汇总。"));
@@ -495,8 +493,9 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
       ["7日内到期占比", byId.get("option:SPX:gamma_share_7d"), "%"],
       ["当日到期占比", byId.get("option:SPX:gamma_share_0dte"), "%"]
     ]) {
+      if (!Number.isFinite(value)) continue;
       const entry = el("div", "");
-      entry.append(el("dt", "", label), el("dd", "", Number.isFinite(value) ? optionNumber(value) + unit : "未知"));
+      entry.append(el("dt", "", label), el("dd", "", optionNumber(value) + unit));
       measures.appendChild(entry);
     }
     section.appendChild(measures);
@@ -505,15 +504,11 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
       section.appendChild(el("p", "options-meta", "敞口集中的行权价（指数点／占总量）：" +
         strikes.slice(0, 5).map(row => optionNumber(row.strike) + " 点／" + optionNumber(row.share_pct) + "%").join("，")));
     }
-  } else {
-    const limits = {partial: "本期取得的合约不全。", invalid: "本期合约快照未通过校验。",
-      unavailable_at_cutoff: "本期采集时还没有已发布的合约快照。", redistribution_unconfirmed: "本期未确认向指定仓库导出汇总的权限。"};
-    section.appendChild(el("p", "", (limits[chain.status] || "本期没有可展示的完整期权链汇总。") + "做市商净 Gamma 未知。"));
+    appendOptionSource(section, chain, [chain.observed_at ? "行情时刻 " + chain.observed_at : chain.as_of && "行情日期 " + chain.as_of,
+      chain.open_interest_as_of && "未平仓量日期 " + chain.open_interest_as_of,
+      chain.available_at && "可用时刻 " + chain.available_at]);
+    root.appendChild(section);
   }
-  appendOptionSource(section, chain, [chain.observed_at ? "行情时刻 " + chain.observed_at : chain.as_of && "行情日期 " + chain.as_of,
-    chain.open_interest_as_of && "未平仓量日期 " + chain.open_interest_as_of,
-    chain.available_at && "可用时刻 " + chain.available_at]);
-  root.appendChild(section);
   appendOptionsCoverage(root, coverage);
 }
 
@@ -1192,7 +1187,7 @@ async function init() {
     
     renderMeta(dashboard);
     renderDailyBrief(analysis);
-    renderOptions(window.INVESTMENT_FACTS?.options, dashboard.history_coverage?.option_details);
+    renderOptions(dashboard.option_readings ?? window.INVESTMENT_FACTS?.options, dashboard.history_coverage?.option_details);
     renderInvestmentAssessment(analysis);
     renderInvestmentFacts();
     renderResearchReview();

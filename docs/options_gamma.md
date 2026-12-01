@@ -16,6 +16,8 @@
 
 CFTC 的合并报表将期权按交易所提供的 Delta 转换为期货等值。看板使用持仓观测日标记数据，当期是否可用还取决于真实发布时间，节假日可能延后。CFTC 自身发布的政府信息可附来源再分发。标普500和 VIX 来自项目既有的 FRED 序列，其页面另列有原数据提供方版权条款。[CFTC 合并报表](https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Combined/yw9f-hn96) · [仅期货报表](https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if) · [CFTC 口径](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ExplanatoryNotes/index.htm) · [发布日历](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm) · [CFTC 使用条款](https://www.cftc.gov/WebPolicy/index.htm) · [标普500来源](https://fred.stlouisfed.org/series/SP500) · [VIX 来源](https://fred.stlouisfed.org/series/VIXCLS)
 
+每日主更新在北京时间 21:00。若标普500收盘价先到，期权波动率价差和标准平值 Gamma 会显示最近的同日读数，并注明还在等哪天的 VIX。23:00 的补查只在 FRED 补齐这条 VIX 时启动新报告，沿用完整采集、校验、同步和发布流程。
+
 ## 启用真实期权链
 
 1. 自动更新使用已有公开数据计算模型和 CFTC 仓位。若另有 SPX 与 SPXW 标准期权的完整快照，先核对供应商协议是否明确允许本项目加工数据，并向指定仓库 `github.com/eihei317/usd-liquidity` 导出总敞口、到期占比及按行权价汇总的数据。应按仓库的实际访问范围核对许可。可访问网页、持有账户或购买个人行情订阅本身不能确认这项权限。[OCC 网站条款](https://www.theocc.com/specialpages/legal/terms-and-conditions) · [Cboe API 外部分发条款](https://datashop.cboe.com/cboe-all-access-api) · [OPRA 数据分发说明](https://www.opraplan.com/faqs)

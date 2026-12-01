@@ -168,7 +168,9 @@ class OptionIntegration(unittest.TestCase):
         self.assertFalse(self.history(options_research.SPREAD_ID))
         self.assertEqual([row[0] for row in self.history(options_research.OI_SHARE_ID)], ["2026-11-03", "2026-11-17"])
         options = package["data"]["facts"]["investment"]["options"]
-        self.assertEqual((options["chain"]["status"], options["chain"]["facts"]), ("partial", []))
+        self.assertNotIn("chain", options)
+        self.assertEqual(self.audit()["option_details"]["chain"]["status"], "partial")
+        self.assertNotIn("chain", pipeline.read(self.latest / "dashboard_data.json")["option_readings"])
         self.assertIsNone(options["positioning"]["change"])
         self.assertIsNone(options["positioning"]["previous_as_of"])
         self.assertIsNone(options["open_interest_share"]["change"])
@@ -202,8 +204,14 @@ class OptionIntegration(unittest.TestCase):
         self.context["price_history"]["SP500"].append({"date": "2026-11-24", "value": 5050})
         package = self.prepare(True)
         options = package["data"]["facts"]["investment"]["options"]
+        displayed = pipeline.read(self.latest / "dashboard_data.json")["option_readings"]
+        facts, _ = _collect_facts(package)
+        self.assertNotIn("coverage:spx_dealer_gamma", facts)
+        self.assertTrue(options_research.CHAIN_SERIES.keys().isdisjoint(facts))
         for key in ("model", "volatility_spread"):
-            fact = options[key]
+            self.assertNotIn(key, options)
+            fact = displayed[key]
+            self.assertNotIn(fact["fact_id"], facts)
             self.assertEqual((fact["status"], fact["as_of"]), ("partial_latest", "2026-11-23"))
             self.assertIn("FRED 的 VIX 收盘值目前只到 2026-11-23", fact["pairing_message"])
             self.assertIn("标普500已更新至 2026-11-24", fact["pairing_message"])
@@ -231,8 +239,8 @@ class OptionIntegration(unittest.TestCase):
         pipeline.atomic(self.latest / "model_input.json", current)
         p = self.prepare(False)
         option = p["data"]["facts"]["investment"]["options"]
-        self.assertIsNone(option["positioning"]["value"])
-        self.assertFalse(option["chain"]["facts"])
+        self.assertNotIn("positioning", option)
+        self.assertNotIn("chain", option)
         self.assertFalse(self.history(GROSS))
         self.assertFalse(self.history(POSITION))
 
@@ -241,7 +249,7 @@ class OptionIntegration(unittest.TestCase):
         pipeline.atomic(self.local / "b.json", local_file("23", 24, source="Provider B"))
         p = self.prepare(True)
         option = p["data"]["facts"]["investment"]["options"]
-        self.assertFalse(option["chain"]["facts"])
+        self.assertNotIn("chain", option)
         self.assertFalse(self.history(GROSS))
 
     def test_reference_compares_only_earlier_observations_including_ties(self):
@@ -253,6 +261,29 @@ class OptionIntegration(unittest.TestCase):
         ref = options_research._prior_reference(points, 3, weekly=True)
         self.assertEqual(ref["count"], 1)
         self.assertIsNone(ref["percentile"])
+
+    def test_late_refresh_requires_exact_valid_observation_and_leaves_state_untouched_when_missing(self):
+        bundle = {"dashboard": {"history_coverage": {"option_details": {"model": {
+            "latest_sp500_as_of": "2026-11-24", "latest_vix_as_of": "2026-11-23",
+            "missing_vix_dates": ["2026-11-24"],
+        }}}}}
+        directory = self.root / "runs" / "new"
+        pointer = self.root / "current.json"
+        pipeline.atomic(pointer, {"directory": "runs/new"})
+        pipeline.atomic(directory / "bundle.json", bundle)
+        original_pointer = pointer.read_bytes()
+        with patch.object(pipeline, "OUT", self.root), patch("scripts.utils.http_get_text") as fetch:
+            fetch.return_value = "observation_date,VIXCLS\n2026-11-24,.\n2026-11-25,24\n"
+            self.assertEqual(pipeline.run("update", if_vix_caught_up=True), 0)
+            self.assertEqual(pointer.read_bytes(), original_pointer)
+            self.assertFalse((self.root / "latest_attempt.json").exists())
+            fetch.return_value = "DATE,VIXCLS\n2026-11-24,25.12\n"
+            self.assertEqual(pipeline._late_vix_date(bundle), "2026-11-24")
+            fetch.return_value = "DATE,VIXCLS\n2026-11-24,inf\n"
+            self.assertIsNone(pipeline._late_vix_date(bundle))
+            fetch.reset_mock()
+            self.assertIsNone(pipeline._late_vix_date({}))
+            fetch.assert_not_called()
 
 
 if __name__ == "__main__":

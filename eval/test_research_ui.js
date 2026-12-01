@@ -69,13 +69,14 @@ async function main() {
   context.renderOptions(options, {model: {missing_sp500_dates: ["2025-11-20", "2026-11-19"]}});
   const panel = roots["options-panel"];
   assert.doesNotMatch(panel.textContent, /近期限|期权未平仓量占比|过去21个交易日/);
-  assert.match(panel.textContent, /5.12 个百分点.*净空 380 手股指期货.*2.5 亿美元.*7日内到期占比 0%.*当日到期占比 未知.*6,550 点／31.3%/);
+  assert.match(panel.textContent, /5.12 个百分点.*净空 380 手股指期货.*2.5 亿美元.*7日内到期占比 0%.*6,550 点／31.3%/);
+  assert.doesNotMatch(panel.textContent, /当日到期占比/);
   assert.match(panel.textContent, /行情时刻 2026-11-20.*未平仓量日期 2026-11-19.*2025-11-20，2026-11-19/);
   assert.deepEqual(allNodes(panel).filter(node => node.tagName === "a").map(node => node.href), ["https://www.cftc.gov"]);
-  for (const status of ["partial", "invalid", "redistribution_unconfirmed", "unavailable_at_cutoff"]) {
-    context.renderOptions({...options, chain: {...options.chain, status}});
-    assert.doesNotMatch(panel.textContent, /2.5 亿美元|6,550 点/);
-    assert.match(panel.textContent, /净 Gamma 未知/);
+  for (const status of ["not_configured", "partial", "invalid", "redistribution_unconfirmed", "unavailable_at_cutoff"]) {
+    context.renderOptions({...options, chain: {...options.chain, status}}, {chain: {status}});
+    assert.doesNotMatch(panel.textContent, /2.5 亿美元|6,550 点|SPX 与 SPXW · 真实期权链/);
+    assert.match(panel.textContent, /查看数据范围与逐日缺口/);
   }
   context.renderOptions({...options, model: {...options.model, status: "partial_latest"},
     chain: {...options.chain, status: "stale", input_status: ["invalid"]}});

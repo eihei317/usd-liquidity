@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, contextlib, datetime, gzip, hashlib, json, os, shutil, sqlite3, subprocess, sys, uuid, time
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'output'
-RESEARCH_VERSION = '3.3'
+RESEARCH_VERSION = '3.4'
 sys.path.insert(0,str(ROOT))
 
 def require_history_complete(coverage):
@@ -127,10 +127,12 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
                            'jobs': [{'name': name, 'status': source['status'], 'seconds': source.get('seconds')}
                                     for name, source in sources.items()]}
         atomic(timing_path, timings)
-    option_rows, option_details, option_charts = attach_options(package, snapshot, context, capture, db)
+    option_rows, option_details, option_charts, option_readings, option_failures = attach_options(package, snapshot, context, capture, db)
     investment = package['data']['facts']['investment']
-    investment['comparison_facts'].extend(option_package_comparisons(investment['options'], previous_package, package['generated_at_bjt']))
+    option_comparisons = option_package_comparisons(investment['options'], previous_package, package['generated_at_bjt'])
+    investment['comparison_facts'].extend(row for row in option_comparisons if row['status'] == 'ok')
     dashboard = read(latest/'dashboard_data.json')
+    dashboard['option_readings'] = option_readings
     dashboard['charts'] = [c for c in dashboard.get('charts', []) if not c['id'].startswith('options_')] + option_charts
     charts_path = latest/'charts.json'
     if charts_path.exists():
@@ -147,10 +149,7 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
             coverage['series'].append({'kind':'market','id':sid,'source':'FRED public source history','source_status':source_status,'observations':len(rows),'first':rows[0]['date'] if rows else None,'last':rows[-1]['date'] if rows else None,'status':'history_available' if len(rows)>1 else 'missing_history'})
         coverage['series'].extend(option_rows)
         coverage['option_details'] = option_details
-        options = package['data']['facts']['investment']['options']
-        failures = [f'CFTC {table}: {status}' for table, status in options['positioning']['source_statuses'].items() if status != 'ok']
-        coverage['option_source_failures'] = failures + [f'{sid}: {status}' for sid, status in options['model']['source_statuses'].items()
-                                                         if status not in ('ok', 'stale')]
+        coverage['option_source_failures'] = option_failures
         coverage['missing']=[r['id'] for r in coverage['series'] if r['status']=='missing_history']
         atomic(coverage_path,coverage)
         dashboard['history_coverage']=coverage
@@ -159,7 +158,7 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
     package['analysis_prompt']=(ROOT/'prompts/usd_liquidity_prompt.md').read_text(encoding='utf-8')+'\n\n'+(ROOT/'prompts/investment_research_prompt.md').read_text(encoding='utf-8')
     contract=package.setdefault('output_contract',{})
     contract.update(analysis_output_contract())
-    contract['equity_options_rule']='美股期权用于解释市场反应。共享 VIX 的读数合并解释。波动率价差衡量相对近期实际波动的定价，CFTC 持仓占比衡量市场构成。周变化以两次持仓日比较，报告间变化只看 comparison 事实。'
+    contract['equity_options_rule']='只使用本包实际收录的期权观测解释市场反应。略过缺少观测的指标。共享 VIX 的读数合并解释。CFTC 周变化以两次持仓日比较，报告间变化只看 comparison 事实。'
     fields=contract.setdefault('required_top_level_fields',[])
     if 'investment_assessment' not in fields:fields.append('investment_assessment')
     atomic(latest/'model_input.json',package)
@@ -182,8 +181,45 @@ def lock():
         except OSError:raise RuntimeError('已有更新或分析正在运行，请查看状态。')
         try:yield
         finally:f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
-def run(mode, source_run=None, candidate=None):
+def _late_vix_date(bundle):
+    """Check for the missing same-session close without running a second full report."""
+    import csv
+    import io
+    import math
+    from urllib.parse import urlencode
+    from scripts.utils import http_get_text, safe_float
+
+    coverage = bundle.get('dashboard', {}).get('history_coverage', {}).get('option_details', {}).get('model', {})
+    spot_day = coverage.get('latest_sp500_as_of')
+    vix_day = coverage.get('latest_vix_as_of')
+    if not spot_day or not vix_day or spot_day <= vix_day or spot_day not in coverage.get('missing_vix_dates', []):
+        return None
+    # A short date range keeps the late check independent of the full history cache.
+    start = datetime.date.fromisoformat(vix_day)
+    query = urlencode({'id': 'VIXCLS', 'cosd': start.isoformat()})
+    payload = http_get_text('https://fred.stlouisfed.org/graph/fredgraph.csv?' + query, timeout=12, retries=1)
+    reader = csv.DictReader(io.StringIO(payload.lstrip('\ufeff')))
+    fields = reader.fieldnames or []
+    date_field = 'observation_date' if 'observation_date' in fields else 'DATE'
+    if date_field not in fields or 'VIXCLS' not in fields:
+        raise ValueError('FRED 补查没有收到 VIX 日线表。')
+    for row in reader:
+        if row[date_field] == spot_day:
+            value = safe_float(row['VIXCLS'])
+            if value is not None and math.isfinite(value) and value > 0:
+                return spot_day
+    return None
+
+
+def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
     with lock():
+        required_vix_date = None
+        if if_vix_caught_up:
+            current = read(OUT/'current.json')
+            required_vix_date = _late_vix_date(read(OUT/current['directory']/'bundle.json'))
+            if required_vix_date is None:
+                print(json.dumps({'status': 'no_new_vix_pair'}, ensure_ascii=False))
+                return 0
         now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
         rid=now.strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]
         dest=OUT/'runs'/rid;work=dest/'work';work.mkdir(parents=True)
@@ -251,7 +287,13 @@ def run(mode, source_run=None, candidate=None):
                 from scripts.sync_to_github import sync
                 sync(dest,'capture')
             if mode in ('update','history') and (work/'output/history_coverage.json').exists():
-                require_history_complete(read(work/'output/history_coverage.json'))
+                coverage = read(work/'output/history_coverage.json')
+                require_history_complete(coverage)
+                if required_vix_date:
+                    gamma = coverage.get('option_details', {}).get('model', {})
+                    if (not gamma.get('latest_common_as_of') or gamma['latest_common_as_of'] < required_vix_date
+                            or required_vix_date in gamma.get('missing_vix_dates', [])):
+                        raise RuntimeError(f'FRED 补查已找到 {required_vix_date} 的 VIX，完整抓取尚未取得同日观测。')
             stage('analyzing')
             if candidate:
                 sys.path.insert(0,str(ROOT))
@@ -337,11 +379,15 @@ def rollback():
         atomic(OUT/'current.json',pointer);print(json.dumps(pointer,ensure_ascii=False));return 0
 
 def main():
-    a=argparse.ArgumentParser();a.add_argument('mode',choices=['update','history','reanalyze','status','rollback']);a.add_argument('--source-run');a.add_argument('--candidate');args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('mode',choices=['update','history','reanalyze','status','rollback']);a.add_argument('--source-run');a.add_argument('--candidate')
+    a.add_argument('--if-vix-caught-up', action='store_true', help='只在 FRED 已补齐看板所缺的同日 VIX 时开始更新')
+    args=a.parse_args()
+    if args.if_vix_caught_up and (args.mode != 'update' or args.source_run or args.candidate):
+        a.error('--if-vix-caught-up 只用于常规 update')
     if args.mode=='rollback':return rollback()
     if args.mode=='status':
         print(json.dumps({x:read(OUT/x) if (OUT/x).exists() else None for x in ('current.json','latest_attempt.json')},ensure_ascii=False));return 0
-    return run(args.mode,args.source_run,args.candidate)
+    return run(args.mode,args.source_run,args.candidate,if_vix_caught_up=args.if_vix_caught_up)
 if __name__=='__main__':
     try:raise SystemExit(main())
     except Exception as exc:print('[pipeline] failed:',exc,file=sys.stderr);raise SystemExit(1)
