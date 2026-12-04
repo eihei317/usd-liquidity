@@ -16,7 +16,7 @@
 
 CFTC 的合并报表将期权按交易所提供的 Delta 转换为期货等值。看板使用持仓观测日标记数据，当期是否可用还取决于真实发布时间，节假日可能延后。CFTC 自身发布的政府信息可附来源再分发。标普500和 VIX 来自项目既有的 FRED 序列，其页面另列有原数据提供方版权条款。[CFTC 合并报表](https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Combined/yw9f-hn96) · [仅期货报表](https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if) · [CFTC 口径](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ExplanatoryNotes/index.htm) · [发布日历](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm) · [CFTC 使用条款](https://www.cftc.gov/WebPolicy/index.htm) · [标普500来源](https://fred.stlouisfed.org/series/SP500) · [VIX 来源](https://fred.stlouisfed.org/series/VIXCLS)
 
-每日主更新在北京时间 21:00。若标普500收盘价先到，期权波动率价差和标准平值 Gamma 会显示最近的同日读数，并注明还在等哪天的 VIX。23:00 的补查只在 FRED 补齐这条 VIX 时启动新报告，沿用完整采集、校验、同步和发布流程。
+每日主更新在北京时间 21:00。若最近交易日的标普500或 VIX 收盘值还没到，期权波动率价差和标准平值 Gamma 会显示最近的同日读数，并注明缺哪天的数据。两项指标在同日数据齐全后参与当期分析。23:00 的补查会在 FRED 补齐同日数据时启动新报告，沿用完整采集、校验、同步和发布流程。
 
 ## 启用真实期权链
 

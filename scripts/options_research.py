@@ -192,6 +192,9 @@ def _equity_pairing_message(history):
         return f"标普500已更新至 {spot_day}，FRED 的 VIX 收盘值目前只到 {vix_day}，等待同日 VIX。"
     if vix_day and vix_day in coverage.get("missing_sp500_dates", []):
         return f"已有 {vix_day} 的 VIX 收盘值，同日标普500收盘值缺失。"
+    missing_spot = max(coverage.get("missing_sp500_session_dates", []), default="")
+    if spot_day and missing_spot > spot_day:
+        return f"FRED 暂缺 {missing_spot} 的标普500收盘值，等待两项同日数据齐全。"
     if spot_day in coverage.get("insufficient_window_dates", []):
         return f"截至 {spot_day} 的标普500收盘序列尚不足以计算近期实际波动率。"
     return ""
@@ -212,6 +215,10 @@ def attach_options(package, snapshot, market, capture, db):
     sessions = prices.get("NASDAQCOM") if markets.get("NASDAQCOM", {}).get("status") in ("ok", "stale") else None
     model = build_standard_gamma_history(spot, vix_points, stamp, **source_statuses)
     spread = build_volatility_spread_history(spot, vix_points, stamp, **source_statuses, equity_session_rows=sessions)
+    missing_sessions = spread["coverage"]["missing_sp500_session_dates"]
+    model["coverage"]["missing_sp500_session_dates"] = missing_sessions
+    if model["status"] == "ok" and missing_sessions and missing_sessions[-1] > model["as_of"]:
+        model["status"] = "partial_latest"
     position = build_positioning_history(capture.get("positioning") or {}, stamp)
     model_fact = _latest_fact(model, MODEL_ID, model["name"], "Delta百分点/标的变动1%", "FRED SP500、VIXCLS；欧式平值模型",
                               "https://fred.stlouisfed.org/series/VIXCLS", "daily", ["market:SP500:level", "metric:VIXCLS"])

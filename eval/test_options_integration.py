@@ -285,6 +285,22 @@ class OptionIntegration(unittest.TestCase):
             self.assertIsNone(pipeline._late_vix_date({}))
             fetch.assert_not_called()
 
+    def test_late_refresh_waits_for_both_closes_on_a_confirmed_equity_session(self):
+        self.context["price_history"]["NASDAQCOM"].append({"date": "2026-11-24", "value": 6000})
+        package = self.prepare(True)
+        self.assertTrue({"model", "volatility_spread"}.isdisjoint(package["data"]["facts"]["investment"]["options"]))
+        dashboard = pipeline.read(self.latest / "dashboard_data.json")
+        for key in ("model", "volatility_spread"):
+            fact = dashboard["option_readings"][key]
+            self.assertEqual(fact["status"], "partial_latest")
+            self.assertIn("2026-11-24 的标普500收盘值", fact["pairing_message"])
+
+        with patch("scripts.utils.http_get_text") as fetch:
+            fetch.side_effect = ["DATE,VIXCLS\n2026-11-24,25.12\n", "DATE,SP500\n2026-11-24,.\n"]
+            self.assertIsNone(pipeline._late_vix_date({"dashboard": dashboard}))
+            fetch.side_effect = ["DATE,VIXCLS\n2026-11-24,25.12\n", "DATE,SP500\n2026-11-24,5050\n"]
+            self.assertEqual(pipeline._late_vix_date({"dashboard": dashboard}), "2026-11-24")
+
 
 if __name__ == "__main__":
     unittest.main()

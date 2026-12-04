@@ -189,26 +189,41 @@ def _late_vix_date(bundle):
     from urllib.parse import urlencode
     from scripts.utils import http_get_text, safe_float
 
-    coverage = bundle.get('dashboard', {}).get('history_coverage', {}).get('option_details', {}).get('model', {})
+    details = bundle.get('dashboard', {}).get('history_coverage', {}).get('option_details', {})
+    coverage = details.get('model', {})
     spot_day = coverage.get('latest_sp500_as_of')
     vix_day = coverage.get('latest_vix_as_of')
-    if not spot_day or not vix_day or spot_day <= vix_day or spot_day not in coverage.get('missing_vix_dates', []):
+    if not spot_day or not vix_day:
+        return None
+    missing_spot = max(details.get('volatility_spread', {}).get('missing_sp500_session_dates', []), default='')
+    if missing_spot > spot_day:
+        target = missing_spot
+    elif spot_day > vix_day and spot_day in coverage.get('missing_vix_dates', []):
+        target = spot_day
+    else:
         return None
     # A short date range keeps the late check independent of the full history cache.
-    start = datetime.date.fromisoformat(vix_day)
-    query = urlencode({'id': 'VIXCLS', 'cosd': start.isoformat()})
-    payload = http_get_text('https://fred.stlouisfed.org/graph/fredgraph.csv?' + query, timeout=12, retries=1)
-    reader = csv.DictReader(io.StringIO(payload.lstrip('\ufeff')))
-    fields = reader.fieldnames or []
-    date_field = 'observation_date' if 'observation_date' in fields else 'DATE'
-    if date_field not in fields or 'VIXCLS' not in fields:
-        raise ValueError('FRED 补查没有收到 VIX 日线表。')
-    for row in reader:
-        if row[date_field] == spot_day:
-            value = safe_float(row['VIXCLS'])
-            if value is not None and math.isfinite(value) and value > 0:
-                return spot_day
-    return None
+    def published(series, start):
+        query = urlencode({'id': series, 'cosd': start})
+        payload = http_get_text('https://fred.stlouisfed.org/graph/fredgraph.csv?' + query, timeout=12, retries=1)
+        reader = csv.DictReader(io.StringIO(payload.lstrip('\ufeff')))
+        fields = reader.fieldnames or []
+        date_field = 'observation_date' if 'observation_date' in fields else 'DATE'
+        if date_field not in fields or series not in fields:
+            raise ValueError(f'FRED 补查没有收到 {series} 日线表。')
+        for row in reader:
+            if row[date_field] == target:
+                value = safe_float(row[series])
+                if value is not None and math.isfinite(value) and value > 0:
+                    return True
+        return False
+
+    captured_vix = target == vix_day or target in coverage.get('missing_sp500_dates', [])
+    if not captured_vix and not published('VIXCLS', min(target, vix_day)):
+        return None
+    if target > spot_day and not published('SP500', spot_day):
+        return None
+    return target
 
 
 def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
@@ -291,9 +306,10 @@ def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
                 require_history_complete(coverage)
                 if required_vix_date:
                     gamma = coverage.get('option_details', {}).get('model', {})
+                    gap_fields = ('missing_vix_dates', 'missing_sp500_dates', 'missing_sp500_session_dates')
                     if (not gamma.get('latest_common_as_of') or gamma['latest_common_as_of'] < required_vix_date
-                            or required_vix_date in gamma.get('missing_vix_dates', [])):
-                        raise RuntimeError(f'FRED 补查已找到 {required_vix_date} 的 VIX，完整抓取尚未取得同日观测。')
+                            or any(required_vix_date in gamma.get(field, []) for field in gap_fields)):
+                        raise RuntimeError(f'FRED 补查已找到 {required_vix_date} 的同日数据，完整抓取尚未取得同日观测。')
             stage('analyzing')
             if candidate:
                 sys.path.insert(0,str(ROOT))
