@@ -343,10 +343,10 @@ function appendOptionSource(root, record, dates) {
   if (meta.textContent) root.appendChild(meta);
 }
 
-function appendOptionsCoverage(root, audit) {
-  if (!audit || !Object.keys(audit).length) return;
+function appendOptionsCoverage(root, audit, options) {
+  if (!root || !audit || !Object.keys(audit).length) return;
   const details = el("details", "investment-refs");
-  details.appendChild(el("summary", "", "查看数据范围与逐日缺口"));
+  details.appendChild(el("summary", "", "美股期权数据范围与逐日缺口"));
   const seriesLabels = {model: "30天平值模型", volatility_spread: "隐含与已实现波动率之差",
     positioning: "交易商方向敞口", open_interest_share: "期权未平仓量占比", chain: "真实期权链"};
   const fieldLabels = {first: "最早观测", last: "最近观测", observations: "观测数", scope: "覆盖范围",
@@ -397,7 +397,8 @@ function appendOptionsCoverage(root, audit) {
   Object.entries(audit).forEach(([series, fields]) => {
     if (!fields || typeof fields !== "object") return;
     details.appendChild(el("h4", "", seriesLabels[series] || series));
-    addFields(details, fields);
+    const message = options?.[series]?.pairing_message;
+    addFields(details, message ? {...fields, message} : fields);
   });
   root.appendChild(details);
 }
@@ -414,44 +415,26 @@ function appendOptionReference(root, fact, windowSize, unit) {
   }
 }
 
-function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
+function renderOptions(options = window.INVESTMENT_FACTS?.options) {
   const root = document.getElementById("options-panel");
   if (!root) return;
   root.replaceChildren();
-  if (!options) {
-    root.appendChild(el("p", "empty", "本期归档未收录期权数据。"));
-    appendOptionsCoverage(root, coverage);
-    return;
-  }
-  if (Number.isFinite(options.model?.value)) {
-    root.appendChild(el("p", "", "Delta 表示期权价格对指数涨跌有多敏感，Gamma 表示这种敏感度变得有多快。"));
-  }
   const readings = [
     ["volatility_spread", "标普500 · 期权隐含波动率与近期实际波动", "VIX 减去过去21个交易日收益率的年化波动率，差值为", "个波动率点",
       "正值表示期权反映的未来30天波动幅度高于近期已实现波动，负值表示低于近期已实现波动。"],
     ["model", "标普500平值期权 · 30天模型", "指数上涨1%时，模型估算期权 Delta 增加", "个百分点",
-      "取同日 VIX 作为波动率假设，行权价等于指数点位。这项读数会随 VIX 变化。"],
+      "Delta 表示期权价格对指数涨跌的敏感度。模型取同日 VIX 作为波动率假设，行权价等于指数点位。"],
     ["open_interest_share", "标普500股指期货市场 · 期权未平仓量占比", "以期货等值计，期权占该市场总未平仓量的", "%",
       "计算覆盖全部参与者。将合并报表总持仓减去仅期货持仓，再除以合并报表总持仓。"],
     ["positioning", "标普500股指期货期权 · 交易商方向敞口", "交易商期权净敞口折算为", "手股指期货",
       "取 CFTC 两张持仓报表中交易商净持仓之差。正数代表净多，负数代表净空。"]
   ];
   readings.forEach(([key, title, prefix, unit, note]) => {
-    const fact = options[key];
+    const fact = options?.[key];
     if (!["ok", "stale", "partial_latest"].includes(fact?.status) || !Number.isFinite(fact.value)) return;
     const section = el("div", "options-row");
     section.appendChild(el("h3", "", title));
     const freshness = {stale: "上次读数（已滞后）· ", partial_latest: "最近可比读数 · "};
-    if (fact.status === "partial_latest") {
-      const audit = coverage?.[key];
-      let message = fact.pairing_message;
-      // Older published bundles already carry source dates in the coverage audit.
-      if (!message && audit?.latest_vix_as_of && audit.latest_sp500_as_of > audit.latest_vix_as_of &&
-          audit.missing_vix_dates?.includes(audit.latest_sp500_as_of)) {
-        message = `标普500已更新至 ${audit.latest_sp500_as_of}，FRED 的 VIX 收盘值目前只到 ${audit.latest_vix_as_of}，等待同日 VIX。`;
-      }
-      section.appendChild(el("p", "options-meta", message || "最新一期未配对。"));
-    }
     const weekly = key === "positioning";
     const direction = weekly && fact.value !== 0 ? (fact.value < 0 ? "净空 " : "净多 ") : "";
     const level = weekly ? Math.abs(fact.value) : fact.value;
@@ -477,7 +460,7 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
     appendOptionSource(section, fact, [fact.as_of && "观测日 " + fact.as_of]);
     root.appendChild(section);
   });
-  const chain = options.chain || {};
+  const chain = options?.chain || {};
   const facts = Array.isArray(chain.facts) ? chain.facts : [];
   const byId = new Map(facts.filter(fact => ["ok", "stale"].includes(fact.status) && Number.isFinite(fact.value)).map(fact => [fact.fact_id, fact.value]));
   const gross = byId.get("option:SPX:gross_gamma_1pct");
@@ -485,8 +468,7 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
     const section = el("div", "options-row");
     section.appendChild(el("h3", "", "SPX 与 SPXW · 真实期权链"));
     if (chain.status === "stale") section.appendChild(el("p", "", "以下为上次完整观测，行情已滞后。"));
-    if (chain.input_status?.length) section.appendChild(el("p", "", "本次另有输入未通过校验，以下读数取标注日期的最近合格快照。"));
-    section.appendChild(el("p", "", "按各合约未平仓量和 Gamma 计算。缺少做市商持仓方向，以下按绝对值汇总。"));
+    section.appendChild(el("p", "", "按各合约的未平仓量和 Gamma 汇总绝对敞口。"));
     const measures = el("dl", "options-measures");
     for (const [label, value, unit] of [
       ["指数变动1%的总 Gamma 敞口", gross >= 1e8 ? gross / 1e8 : gross, gross >= 1e8 ? " 亿美元" : " 美元"],
@@ -509,7 +491,6 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options, coverage) {
       chain.available_at && "可用时刻 " + chain.available_at]);
     root.appendChild(section);
   }
-  appendOptionsCoverage(root, coverage);
 }
 
 function renderResearchReview(review = window.RESEARCH_REVIEW || {}) {
@@ -1187,7 +1168,8 @@ async function init() {
     
     renderMeta(dashboard);
     renderDailyBrief(analysis);
-    renderOptions(dashboard.option_readings ?? window.INVESTMENT_FACTS?.options, dashboard.history_coverage?.option_details);
+    const optionReadings = dashboard.option_readings ?? window.INVESTMENT_FACTS?.options;
+    renderOptions(optionReadings);
     renderInvestmentAssessment(analysis);
     renderInvestmentFacts();
     renderResearchReview();
@@ -1200,6 +1182,7 @@ async function init() {
     renderCharts(dashboard.charts, dashboard.trading_dashboard?.chart_groups, dashboard);
     renderIndicators(dashboard.indicator_groups);
     renderDataQuality(dashboard.data_quality);
+    appendOptionsCoverage(document.getElementById("data-quality"), dashboard.history_coverage?.option_details, optionReadings);
     if(dashboard.history_coverage){
       const host=document.getElementById('data-quality');
       const detail=el('details','history-coverage');

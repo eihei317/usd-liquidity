@@ -27,7 +27,7 @@ function allNodes(node) { return [node, ...node.children.flatMap(allNodes)]; }
 
 function makeContext() {
   const ids = ["investment-assessment", "investment-facts", "research-review", "daily-brief", "key-signals",
-    "options-panel", "options-charts", "charts-core", "charts-background"];
+    "options-panel", "options-charts", "charts-core", "charts-background", "data-quality"];
   const roots = Object.fromEntries(ids.map(id => [id, new TestNode()]));
   const document = {
     body: new TestNode("body"),
@@ -55,7 +55,7 @@ async function main() {
 
   const malicious = "<img src=x onerror=alert(1)>";
   context.renderOptions();
-  assert.match(roots["options-panel"].textContent, /归档未收录期权数据/);
+  assert.equal(roots["options-panel"].textContent, "");
   const optionFacts = [
     {fact_id: "option:SPX:gross_gamma_1pct", status: "ok", value: 250000000},
     {fact_id: "option:SPX:gamma_share_7d", status: "ok", value: 0}
@@ -66,29 +66,33 @@ async function main() {
     chain: {status: "ok", as_of: "2026-11-20", observed_at: "2026-11-20T15:00:00-05:00", open_interest_as_of: "2026-11-19",
       facts: optionFacts, strike_distribution: [{strike: 6550, share_pct: 31.3}]}
   };
-  context.renderOptions(options, {model: {missing_sp500_dates: ["2025-11-20", "2026-11-19"]}});
+  context.renderOptions(options);
   const panel = roots["options-panel"];
   assert.doesNotMatch(panel.textContent, /近期限|期权未平仓量占比|过去21个交易日/);
   assert.match(panel.textContent, /5.12 个百分点.*净空 380 手股指期货.*2.5 亿美元.*7日内到期占比 0%.*6,550 点／31.3%/);
   assert.doesNotMatch(panel.textContent, /当日到期占比/);
-  assert.match(panel.textContent, /行情时刻 2026-11-20.*未平仓量日期 2026-11-19.*2025-11-20，2026-11-19/);
+  assert.match(panel.textContent, /行情时刻 2026-11-20.*未平仓量日期 2026-11-19/);
+  const audit = roots["data-quality"];
+  context.appendOptionsCoverage(audit, {model: {missing_sp500_dates: ["2025-11-20", "2026-11-19"]}}, options);
+  assert.match(audit.textContent, /美股期权数据范围与逐日缺口.*2025-11-20，2026-11-19/);
   assert.deepEqual(allNodes(panel).filter(node => node.tagName === "a").map(node => node.href), ["https://www.cftc.gov"]);
   for (const status of ["not_configured", "partial", "invalid", "redistribution_unconfirmed", "unavailable_at_cutoff"]) {
-    context.renderOptions({...options, chain: {...options.chain, status}}, {chain: {status}});
+    context.renderOptions({...options, chain: {...options.chain, status}});
     assert.doesNotMatch(panel.textContent, /2.5 亿美元|6,550 点|SPX 与 SPXW · 真实期权链/);
-    assert.match(panel.textContent, /查看数据范围与逐日缺口/);
+    assert.doesNotMatch(panel.textContent, /美股期权数据范围与逐日缺口/);
   }
   context.renderOptions({...options, model: {...options.model, status: "partial_latest"},
     chain: {...options.chain, status: "stale", input_status: ["invalid"]}});
-  assert.match(panel.textContent, /最新一期未配对.*5.12 个百分点.*行情已滞后.*另有输入未通过校验.*2.5 亿美元/);
-  const pendingVix = {...options.model, status: "partial_latest", as_of: "2026-11-27"};
+  assert.match(panel.textContent, /最近可比读数.*5.12 个百分点.*行情已滞后.*2.5 亿美元/);
+  assert.doesNotMatch(panel.textContent, /未配对|未通过校验/);
+  const pendingVix = {...options.model, status: "partial_latest", as_of: "2026-11-27", pairing_message: "等待同日 VIX。"};
   const pairingAudit = {latest_sp500_as_of: "2026-11-30", latest_vix_as_of: "2026-11-27",
     missing_vix_dates: ["2026-11-30"]};
-  context.renderOptions({...options, model: pendingVix}, {model: pairingAudit});
-  assert.match(panel.textContent, /标普500已更新至 2026-11-30，FRED 的 VIX 收盘值目前只到 2026-11-27，等待同日 VIX。.*最近可比读数.*观测日 2026-11-27/);
-  assert.doesNotMatch(panel.textContent, /最新一期未配对/);
-  context.renderOptions({...options, model: {...pendingVix, pairing_message: "等待同日 VIX。"}});
-  assert.match(panel.textContent, /等待同日 VIX。.*最近可比读数/);
+  context.renderOptions({...options, model: pendingVix});
+  assert.match(panel.textContent, /最近可比读数.*观测日 2026-11-27/);
+  assert.doesNotMatch(panel.textContent, /等待同日 VIX/);
+  context.appendOptionsCoverage(audit, {model: pairingAudit}, {model: pendingVix});
+  assert.match(audit.textContent, /缺少 VIX 的日期.*2026-11-30.*等待同日 VIX/);
   context.renderOptions({...options, model: {...pendingVix, status: "ok", as_of: "2026-11-30"}});
   assert.doesNotMatch(panel.textContent, /等待同日|最近可比读数/);
   const renderedCharts = [];

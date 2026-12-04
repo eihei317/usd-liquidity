@@ -1181,6 +1181,7 @@ h1 {
 .brief-asset-meta { margin-bottom: 4px; color: var(--accent); }
 .report-details { margin-top: 16px; }
 .options-panel { display: grid; gap: 14px; }
+.options-panel:empty, .options-section:not(:has(.options-row, #options-charts > *)) { display: none; }
 .options-charts:not(:empty) { margin-top: 14px; }
 .options-panel h3 { margin: 0 0 4px; }
 .options-panel p { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
