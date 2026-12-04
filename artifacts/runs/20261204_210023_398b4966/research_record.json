@@ -1,0 +1,153 @@
+{
+  "schema_version": "3.0",
+  "run_id": "20261204_210023_398b4966",
+  "method_version": "3.4",
+  "model": "gpt-6.1-sol",
+  "source_generated_at_bjt": "2026-12-04T21:04:09+08:00",
+  "source_data_as_of": "2026-12-04",
+  "published_at_bjt": "2026-12-04T21:11:01.788662+08:00",
+  "input_sha256": "298b00f28404bd3f4ee52478144d437abb0924ea9c637a3d1d251c60e4598e6c",
+  "dedupe_key": "501de3d6b1dd2af7f46c54fc1186b67aec9ab945c74404340bebe71435ae1df5",
+  "historical_snapshot": false,
+  "assessment": {
+    "summary": "两周至三个月最重要的约束，是准备金最新周度回落且逆回购缓冲薄，尚缺持续现金扩张支持；真实利率多期上升进一步提高持有风险资产的机会成本。最大的反向证据是回购融资改善、银行拆借稳定，以及信用和股票波动短期修复。整体流动性因素偏抑制，但不能据此断言资产必然下跌。",
+    "change_summary": "较上份快照，新增回购交易日显示借款成本下降、成交量小幅减少，短期压力缓和；准备金与实际利率读数没有更新，尚不足以改变中期偏紧判断。",
+    "equities": {
+      "liquidity_bias": "压制",
+      "confidence": "中等",
+      "horizon": "2—12周",
+      "summary": "真实贴现率持续上升，对依赖远期盈利的股票估值仍不利；近期融资改善与风险偏好修复减轻短期压力。",
+      "transmission": "较高真实无风险收益提高估值折现门槛，准备金承压又可能限制融资承接能力；股票是否进一步走弱还取决于盈利能否抵消利率影响。",
+      "confirmation": "标普和纳指短窗口反弹，近月及更长窗口仍下跌，属于部分修复。VIX回落提示保护成本有所缓和。11月24日相较11月17日，CME标普期权按Delta折算的持仓占比下降但仍处此前年度历史高位，交易商期权净方向仍负、负值收窄；占比会受头寸、Delta和期货持仓变化影响。该周报较上份快照未更新，只描述市场构成，不能确认Gamma挤压或实际对冲买盘。",
+      "invalidation": "若准备金连续周度恢复、回购改善保持且五年和七年实际收益率持续回落，同时信用和较长窗口股价改善，当前流动性压制判断应下调。",
+      "coverage_limits": "缺增长与盈利修正，无法判断盈利改善能否抵消真实利率上升。",
+      "fact_ids": [
+        "metric:WRESBAL",
+        "derived:RRP_BUFFER",
+        "trend:SOFR_IORB:20obs",
+        "metric:SOFR_VOLUME",
+        "trend:DFII5:20obs",
+        "trend:DFII7:20obs",
+        "market:SP500:level",
+        "market:SP500:5obs",
+        "market:SP500:20obs",
+        "market:SP500:60obs",
+        "market:NASDAQCOM:level",
+        "market:NASDAQCOM:5obs",
+        "market:NASDAQCOM:20obs",
+        "market:NASDAQCOM:60obs",
+        "trend:VIXCLS:5obs",
+        "trend:BAMLH0A0HYM2:5obs",
+        "option:SP500_FUTURES:option_oi_share",
+        "option:SP500_FUTURES:dealer_option_delta",
+        "comparison:option_oi_share",
+        "coverage:growth_earnings"
+      ]
+    },
+    "bitcoin": {
+      "liquidity_bias": "压制",
+      "confidence": "低",
+      "horizon": "2—12周",
+      "summary": "美元现金支持不足与真实收益率上升，对无现金收益的比特币持有环境偏不利，价格尚未显示持续修复。",
+      "transmission": "较高美元真实收益增加持币机会成本；若可用现金继续收缩，风险预算和杠杆承接能力可能下降，但实际申赎与合约调整必须另行验证。",
+      "confirmation": "现货最新下跌，短、中、较长窗口均为负，方向与承压环境一致；这只确认价格结果，不能认定美元收缩是唯一原因，也不能证明资金流出规模或去杠杆已经结束。",
+      "invalidation": "若准备金持续回升、真实利率回落且比特币较长窗口止跌改善，流动性压制判断需弱化；资金入场仍须现货流量独立确认。",
+      "coverage_limits": "缺现货申赎资金流、合约持仓与融资杠杆，难以解释股票反弹期间比特币独立走弱的来源。",
+      "fact_ids": [
+        "metric:WRESBAL",
+        "derived:RRP_BUFFER",
+        "trend:TGA:20obs",
+        "trend:DFII5:20obs",
+        "trend:DFII7:20obs",
+        "market:CBBTCUSD:level",
+        "market:CBBTCUSD:5obs",
+        "market:CBBTCUSD:20obs",
+        "market:CBBTCUSD:60obs",
+        "coverage:btc_flows_leverage"
+      ]
+    },
+    "expectations": {
+      "status": "部分覆盖",
+      "summary": "已有国债价格反应和旧金山联储模型分解。模型的短率分量近月上升，长期期限溢价近月回落，支持政策路径重估这一候选解释；缺直接期货定价、调查和事件预期差，政策预期与已计价程度仍未知。",
+      "fact_ids": [
+        "coverage:direct_expectations",
+        "metric:FRBSF_EXPECTED_SHORT_2Y",
+        "metric:FRBSF_TERM_PREMIUM_2Y",
+        "metric:FRBSF_EXPECTED_SHORT_10Y",
+        "metric:FRBSF_TERM_PREMIUM_10Y",
+        "trend:FRBSF_EXPECTED_SHORT_2Y:20obs",
+        "trend:FRBSF_EXPECTED_SHORT_10Y:20obs",
+        "trend:FRBSF_TERM_PREMIUM_10Y:20obs",
+        "metric:DGS1",
+        "metric:DGS3"
+      ]
+    },
+    "scenarios": {
+      "base": {
+        "path": "若回购改善保持但准备金未持续恢复、实际利率仍高，风险资产的流动性环境延续受限，股票可修复而比特币仍可能偏弱。",
+        "trigger": "先看后续同日回购溢价维持较低水平、银行融资稳定，再看准备金未形成连续增加且实际收益率不明显回落。",
+        "invalidation": "准备金与真实利率同步持续改善，或融资价格重新异常上升并得到其他市场确认。",
+        "fact_ids": [
+          "trend:SOFR_IORB:20obs",
+          "metric:SOFR_VOLUME",
+          "metric:EFFR",
+          "metric:OBFR",
+          "metric:WRESBAL",
+          "metric:DFII5",
+          "metric:DFII7",
+          "market:NASDAQCOM:5obs",
+          "market:CBBTCUSD:5obs"
+        ]
+      },
+      "upside": {
+        "path": "若现金回流转为准备金持续恢复，且真实利率下降，股票估值与比特币持有环境可改善。",
+        "trigger": "财政现金连续下降后，准备金连续周度增加，回购溢价不扩大；五年和七年实际收益率多期回落，信用与资产价格随后印证。",
+        "invalidation": "财政现金释放未转为准备金改善，或实际利率继续上升、信用重新走弱。",
+        "fact_ids": [
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:DFII5",
+          "metric:DFII7",
+          "metric:BAMLH0A0HYM2",
+          "market:SP500:20obs",
+          "market:CBBTCUSD:20obs"
+        ]
+      },
+      "downside": {
+        "path": "若结算后财政现金累积、准备金继续减少并推高融资溢价，压力可能从现金承接传至信用、股票和比特币。",
+        "trigger": "先从结算后财政现金上升与同日回购溢价扩大观察，再由准备金下降、常备回购使用增加及信用风险补偿扩大交叉确认。",
+        "invalidation": "到期偿还或财政支出抵消结算现金需求，准备金稳定，回购溢价及信用风险补偿不再扩大。",
+        "fact_ids": [
+          "calendar:7d",
+          "calendar:28d",
+          "derived:RRP_BUFFER",
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:SRP_ACCEPTED",
+          "metric:BAMLH0A0HYM2"
+        ]
+      }
+    },
+    "next_checks": [
+      "下次优先看同日SOFR相对准备金利率的溢价及成交量：若溢价重新持续扩大，并伴银行融资上行或常备回购使用增加，应把短期判断转紧；若持续收窄则增强缓和判断。",
+      "核对后续财政现金与周度准备金：准备金连续恢复会削弱中期偏紧判断，继续下降则增强约束；不要用不同窗口直接归因。",
+      "跟踪五年和七年实际收益率是否多期回落，并与同期限通胀补偿和名义收益率一起阅读。",
+      "在12月8日、12月10日及12月15日结算后核对实际净筹资、财政现金和融资反应，补齐毛发行无法回答的现金影响。",
+      "观察信用修复能否延伸至较长窗口，以及股票和比特币是否收敛；比特币资金入场仍需现货流量与合约杠杆独立证据。"
+    ],
+    "change_fact_ids": [
+      "comparison:SOFR",
+      "comparison:SOFR_VOLUME",
+      "comparison:WRESBAL",
+      "comparison:DFII5"
+    ]
+  },
+  "entry_rule": "first valid price date >= UTC publication date + 2 calendar days",
+  "evaluation_cutoff_rule": "price date <= UTC evaluation date - 2 calendar days",
+  "record_type": "prospective_research_observation",
+  "previous_run_id": "20261204_170736_a0a5dc8f"
+}
