@@ -120,7 +120,7 @@ def fetch_fred_series(series_id: str, name: str, category: str, unit: str, frequ
                 if date and value is not None:
                     rows.append((date, normalize_fred_value(series_id, value, unit)))
         else:
-            text = http_get_text(url, timeout=8, retries=0)
+            text = http_get_text(url, timeout=15, retries=1)
             reader = csv.DictReader(io.StringIO(text))
             for row in reader:
                 date = parse_date_guess(row.get("observation_date") or row.get("DATE") or row.get("date"))

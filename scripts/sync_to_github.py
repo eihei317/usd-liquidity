@@ -66,9 +66,20 @@ def sync(run,phase):
             if (b'-----BEGIN '+b'OPENSSH PRIVATE KEY-----') in body:raise RuntimeError('Credential found in export')
     if git('diff','--cached','--name-only'):
         git('-c','user.name=Codex','-c','user.email=codex@localhost','commit','-m',f'Capture {run.name}: {phase}')
-    git('push','origin','main')
-    head=git('rev-parse','HEAD');remote=git('ls-remote','origin','refs/heads/main').split()[0]
-    if head!=remote:raise RuntimeError('Remote verification failed')
+    head = git('rev-parse', 'HEAD')
+    push_timeout = None
+    try:
+        git('push', 'origin', 'main')
+    except subprocess.TimeoutExpired as exc:
+        # The server may have accepted the commit before the client timed out.
+        push_timeout = exc
+    remote = git('ls-remote', 'origin', 'refs/heads/main').split()
+    if not remote or head != remote[0]:
+        if push_timeout is not None:
+            raise push_timeout
+        raise RuntimeError('Remote verification failed')
+    if push_timeout is not None:
+        print('[github] push timed out; remote commit confirmed', flush=True)
     print('[github] pushed and verified '+head,flush=True)
     receipt={'repository':REMOTE,'commit':head,'phase':phase,
              'export_manifest_sha256':hashlib.sha256((dest/'export_manifest.json').read_bytes()).hexdigest(),
