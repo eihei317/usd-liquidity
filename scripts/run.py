@@ -49,7 +49,8 @@ def refresh_jpy_carry_history(trigger: str) -> Optional[Dict[str, Any]]:
             text=True,
             encoding='utf-8',
             errors='replace',
-            timeout=180,
+            # The JPY refresh fetches several sources sequentially, including retries.
+            timeout=360,
         )
     except Exception as exc:
         raise RuntimeError("JPY refresh failed; refusing silent cached fallback") from exc
