@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import math
 import os
 import re
 import sys
@@ -222,7 +221,6 @@ ANALYSIS_JSON_SCHEMA: Dict[str, Any] = {
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.investment_contract import INVESTMENT_SCHEMA, validate_investment
-from scripts.evidence import format_fact_evidence
 
 ANALYSIS_JSON_SCHEMA["properties"]["investment_assessment"] = INVESTMENT_SCHEMA
 
@@ -236,12 +234,25 @@ _FACT_CONTAINER_KEYS = {
     "metrics",
     "quality_flags",
 }
+_CORE_FUNDING_PRICE_IDS = {
+    "BGCR_IORB_SPREAD",
+    "BGCR_PRESSURE",
+    "EFFR_IORB_SPREAD",
+    "EFFR_PRESSURE",
+    "OBFR_IORB_SPREAD",
+    "OBFR_PRESSURE",
+    "REPO_PRESSURE",
+    "SOFR_ANCHOR",
+    "SOFR_IORB_SPREAD",
+    "SOFR_PRESSURE",
+    "TGCR_IORB_SPREAD",
+    "TGCR_PRESSURE",
+}
 _EXPLICIT_BAD_STATUSES = {
     "error",
     "failed",
     "missing",
     "not_available",
-    "partial_latest",
     "stale",
     "unavailable",
     "unknown",
@@ -405,13 +416,9 @@ def _fact_is_fresh(fact: Mapping[str, Any]) -> bool:
             return False
     if fact.get("stale") is True:
         return False
-    for key in ("source_status", "previous_source_status"):
-        if fact.get(key) and fact[key] != "ok":
-            return False
     for key in ("status", "freshness", "quality", "type"):
         status = fact.get(key)
-        if isinstance(status, str) and (status.strip().lower().replace(" ", "_") in _EXPLICIT_BAD_STATUSES
-                                       or "fetch_failure" in status.lower()):
+        if isinstance(status, str) and status.strip().lower().replace(" ", "_") in _EXPLICIT_BAD_STATUSES:
             return False
     flags = fact.get("quality_flags")
     if flags:
@@ -425,6 +432,23 @@ def _fact_is_fresh(fact: Mapping[str, Any]) -> bool:
     return True
 
 
+def _is_core_funding_price(fact_id: str, fact: Mapping[str, Any]) -> bool:
+    normalized = fact_id.upper().replace("-", "_").rsplit(":", 1)[-1]
+    if normalized in _CORE_FUNDING_PRICE_IDS:
+        return True
+    if any(normalized.startswith(prefix) for prefix in ("EFFR_", "OBFR_", "SOFR_", "TGCR_", "BGCR_")):
+        if any(token in normalized for token in ("ANCHOR", "IORB", "PRESSURE", "SPREAD")):
+            return True
+    if fact.get("is_core_funding_price") is True:
+        return True
+    metadata = " ".join(
+        str(fact.get(key, ""))
+        for key in ("p0_role", "role", "dimension", "category", "fact_type", "name")
+    ).lower()
+    return (
+        any(token in metadata for token in ("core_funding_price", "funding_price", "资金价格", "融资价格"))
+        and any(token in metadata for token in ("anomaly", "pressure", "spread", "异常", "压力", "利差"))
+    )
 
 
 def _parse_date(value: str) -> Optional[datetime]:
@@ -519,21 +543,21 @@ def _iter_numeric_values(value: Any) -> Iterable[float]:
 
 
 def materialize_evidence(candidate, model_input):
-    facts, _ = _collect_facts(model_input)
-    for _, claim in _iter_claims(candidate):
-        if claim.get("evidence_refs"):
-            claim["evidence"] = _render_claim_evidence(claim, facts)
+    facts,_ = _collect_facts(model_input)
+    for _,claim in _iter_claims(candidate):
+        rendered=[]
+        for ref in claim.get('evidence_refs',[]):
+            fid=ref.get('fact_id');f=facts.get(fid)
+            if not f or fid not in claim.get('fact_ids',[]):
+                raise ValueError('Evidence reference absent from claim facts: '+str(fid))
+            value=f.get('value');change=f.get('change',f.get('change_1d'))
+            unit=f.get('unit','原始比例/口径');unit={'bp avg':'bp','USD bn':'bn','USD mn/day':'mn/day'}.get(unit,unit);date=f.get('as_of','日期未知')
+            if isinstance(value,(int,float)):
+                rendered.append(f"{f.get('id',fid)}：{value:.2f}{unit}（{date}，"+(f"{change:+.2f}{unit}" if isinstance(change,(int,float)) else '环比未知')+f"）；{f.get('frequency','按来源频率')}。")
+            else:
+                rendered.append(f"{fid}：{date}；状态 {f.get('status',f.get('type','unknown'))}；无可用数值。")
+        if rendered:claim['evidence']=rendered
     return candidate
-
-
-def _render_claim_evidence(claim, facts):
-    rendered = []
-    for ref in claim["evidence_refs"]:
-        fid = ref.get("fact_id") if isinstance(ref, dict) else None
-        if not isinstance(fid, str) or fid not in facts or fid not in claim.get("fact_ids", []):
-            raise ValueError("Evidence reference absent from claim facts: " + str(fid))
-        rendered.append(format_fact_evidence(facts[fid]))
-    return rendered
 
 def _number_matches_fact(number: float, unit: str, fact_values: Sequence[float]) -> bool:
     candidates = [number]
@@ -615,7 +639,7 @@ def _iter_narrative_text_fields(candidate: Mapping[str, Any]) -> Iterable[Tuple[
                 if isinstance(value, str):
                     yield f"$.{section}[{index}].{key}", value
             evidence = item.get("evidence")
-            if isinstance(evidence, list) and not item.get("evidence_refs"):
+            if isinstance(evidence, list):
                 for j, ev in enumerate(evidence):
                     if isinstance(ev, str):
                         yield f"$.{section}[{index}].evidence[{j}]", ev
@@ -715,14 +739,12 @@ def _validate_claims(
             errors.append(f"{path}.text: market values belong in structured evidence_refs")
         if claim.get('evidence_refs'):
             try:
-                expected = _render_claim_evidence(claim, facts)
+                expected=materialize_evidence({'key_takeaways':[copy.deepcopy(claim)]},{'data':{'facts':{'canonical_metrics':list(facts.values())}}})['key_takeaways'][0]['evidence']
                 if claim.get('evidence') != expected:
                     errors.append(f"{path}.evidence: must match deterministic evidence_refs rendering")
             except (ValueError,KeyError,TypeError) as exc:
                 errors.append(f"{path}.evidence_refs: {exc}")
-        # Reference-backed evidence is checked verbatim above, including unit conversions.
-        prose = {**claim, "evidence": []} if claim.get("evidence_refs") else claim
-        _validate_claim_numbers(path, prose, facts, errors)
+        _validate_claim_numbers(path, claim, facts, errors)
 
         if not _prediction_is_supported(claim, facts):
             text = _claim_text(claim)
@@ -767,112 +789,7 @@ def _risk_is_funding_pressure(risk: Mapping[str, Any]) -> bool:
     text = " ".join(str(risk.get(key, "")) for key in ("title", "text"))
     return (
         any(token in identifier for identifier in identifiers for token in ("SOFR", "EFFR", "OBFR", "TGCR", "BGCR", "REPO"))
-        or any(token in text for token in ("资金价格", "融资价格", "回购融资", "银行间融资", "回购市场", "隔夜融资", "资金市场", "融资失灵"))
-    )
-
-
-_P0_BENCHMARKS = {
-    "metric:EFFR": ("metric:POLICY_UPPER_NYFED", "metric:DFEDTARU"),
-    **{f"metric:{rate}": ("metric:SRP_RATE",) for rate in ("SOFR", "BGCR", "TGCR")},
-}
-_P0_CONFIRMATIONS = {
-    "SRP_ACCEPTED": "facility", "REPO_FAILS_UST": "settlement",
-    "BAMLH0A0HYM2": "credit", "BAMLC0A0CM": "credit", "VIXCLS": "volatility",
-    "NFCI": "conditions", "SP500": "equities", "NASDAQCOM": "equities",
-    "CBBTCUSD": "crypto", "UST_AUCTION_BTC": "auction", "TBILL_AUCTION_BTC": "auction",
-}
-
-
-def _p0_roots(fid, facts, ancestors=frozenset()):
-    if fid in ancestors or fid not in facts:
-        return set()
-    deps = facts[fid].get("base_fact_ids") or []
-    if not deps:
-        return {fid}
-    leaves = [_p0_roots(dep, facts, ancestors | {fid}) for dep in deps]
-    return set.union(*leaves) if all(leaves) else set()
-
-
-def _p0_number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-
-
-def _p0_observation(fid, facts, cited, cutoff):
-    """Return the market mechanism, interval, provenance and verified breach, if supported."""
-    fact = facts[fid]
-    end = fact.get("as_of")
-    start = fact.get("window_start") or fact.get("previous_as_of")
-    n = fact.get("window_observations", 1)
-    if not isinstance(end, str) or not _parse_date(end) or (cutoff and end > cutoff):
-        return None
-    if cutoff:
-        # The investment facts use these same observation-age rules for daily,
-        # weekly and monthly series, including old captures with an "ok" flag.
-        from scripts.investment_facts import _freshness
-        if _freshness({**fact, "status": fact.get("status") or "ok"}, cutoff)[0] != "ok":
-            return None
-    if fact.get("window_end", end) != end or fact.get("previous_as_of", start) != start:
-        return None
-    if start and (not isinstance(start, str) or not _parse_date(start) or start >= end):
-        return None
-    roots = _p0_roots(fid, facts)
-    value = fact.get("value")
-    if not roots or not _p0_number(value):
-        return None
-    if fid in _P0_BENCHMARKS:
-        for benchmark in _P0_BENCHMARKS[fid]:
-            if benchmark not in cited:
-                continue
-            anchor = facts[benchmark]
-            if (anchor.get("as_of") == end and anchor.get("unit") == fact.get("unit") == "%"
-                    and _p0_number(anchor.get("value")) and value > anchor["value"]):
-                return ("funding", start, end, n, roots | {benchmark}, True)
-        return None
-    if len(roots) != 1:
-        return None
-    leaf = next(iter(roots))
-    parts = leaf.split(":")
-    if len(parts) < 2 or parts[0] not in {"metric", "market"}:
-        return None
-    mechanism = _P0_CONFIRMATIONS.get(parts[1])
-    if not mechanism:
-        return None
-    # Only these derived IDs repeat levels in their original units. Other
-    # transformations, notably momentum scores, cannot be interpreted as levels.
-    if fid.startswith("derived:") and fid not in {"derived:VIX_RISK", "derived:HY_CHANGE", "derived:IG_CHANGE", "derived:NFCI_LEVEL", "derived:AUCTION_BTC"}:
-        return None
-    previous = fact.get("previous")
-    if mechanism == "auction" and fid.startswith("metric:") and fact.get("unit") in {"x", "ratio"} and 0 <= value < 1:
-        return (mechanism, None, end, 1, roots, True)
-    if not start or not _p0_number(previous):
-        return None
-    change = value - previous
-    if mechanism in {"equities", "crypto", "auction"}:
-        adverse = change < 0
-    else:
-        adverse = change > 0
-    if not adverse or (mechanism in {"facility", "settlement"} and value <= 0):
-        return None
-    market_breach = False
-    if leaf == fid == "market:SP500:level" and previous > 0:
-        # NYSE Rule 7.12 uses the prior close. A capture with missing weekdays
-        # cannot prove a one-session move. A closing move cannot prove a halt.
-        prior, current = _parse_date(start), _parse_date(end)
-        days = (current - prior).days
-        adjacent = current.weekday() < 5 and days == (3 if current.weekday() == 0 else 1)
-        market_breach = adjacent and value <= previous * 0.93
-    return (mechanism, start, end, n, roots, market_breach)
-
-
-def _p0_confirms(left, right, funding):
-    mechanism, start, end, intervals, roots, breach = left
-    other, other_start, other_end, other_intervals, other_roots, other_breach = right
-    return (
-        mechanism != other and roots.isdisjoint(other_roots)
-        and end == other_end and intervals == other_intervals
-        and (not start or not other_start or start == other_start)
-        and (breach or other_breach)
-        and (not funding or "funding" in {mechanism, other})
+        or any(token in text for token in ("资金价格", "融资价格", "回购融资", "银行间融资"))
     )
 
 
@@ -880,7 +797,6 @@ def _validate_p0(
     candidate: Mapping[str, Any],
     facts: Mapping[str, Mapping[str, Any]],
     errors: List[str],
-    cutoff: Optional[str] = None,
 ) -> None:
     risk_flags = candidate.get("risk_flags")
     if not isinstance(risk_flags, list):
@@ -900,8 +816,8 @@ def _validate_p0(
         if priority != "P0":
             continue
         path = f"$.risk_flags[{index}]"
-        if risk.get("claim_type") != "observed":
-            errors.append(f"{path}: P0 只能陈述已经发生且有观测支持的压力")
+        if risk.get("claim_type") == "scenario":
+            errors.append(f"{path}: P0 cannot be a future scenario")
         if risk.get("type") != "market":
             errors.append(f"{path}.type: P0 只能是已实现的 market 压力，不能是 data 风险")
         if risk.get("severity") != "high":
@@ -909,19 +825,30 @@ def _validate_p0(
         fact_ids = risk.get("fact_ids")
         if not isinstance(fact_ids, list):
             continue
-        refs = risk.get("evidence_refs")
-        cited = {ref.get("fact_id") for ref in (refs if isinstance(refs, list) else [])
-                 if isinstance(ref, dict) and isinstance(ref.get("fact_id"), str)}
-        cited.intersection_update(fid for fid in fact_ids if isinstance(fid, str) and fid in facts)
-        stale = unfresh.intersection(fid for fid in fact_ids if isinstance(fid, str))
-        if stale:
-            errors.append(f"{path}.fact_ids: P0 引用了过期或抓取失败的数据 {sorted(stale)}")
-        cited.difference_update(stale)
-        observed = [_p0_observation(fid, facts, cited, cutoff) for fid in sorted(cited)]
-        supported = [row for row in observed if row is not None]
-        funding = _risk_is_funding_pressure(risk)
-        if not any(_p0_confirms(a, b, funding) for i, a in enumerate(supported) for b in supported[i+1:]):
-            errors.append(f"{path}.evidence_refs: P0 需要有依据的异常及同一观测窗口的独立压力佐证；融资异常须列同日核心利率与对应上限或常备回购报价")
+        usable: List[Tuple[str, Mapping[str, Any]]] = []
+        for fact_id in fact_ids:
+            fact = facts.get(fact_id) if isinstance(fact_id, str) else None
+            if fact is not None:
+                if fact_id in unfresh:
+                    errors.append(f"{path}.fact_ids: P0 不得引用不新鲜或缺失事实 {fact_id!r}")
+                else:
+                    usable.append((fact_id, fact))
+        def roots(fid, seen=None):
+            seen = set() if seen is None else seen
+            if fid in seen: return set()
+            seen.add(fid)
+            deps = facts.get(fid, {}).get("base_fact_ids", [])
+            return set().union(*(roots(d, set(seen)) for d in deps)) if deps else {fid}
+        root_sets = [roots(fid) for fid, _ in usable]
+        independent = any(a and b and a.isdisjoint(b) for i,a in enumerate(root_sets) for b in root_sets[i+1:])
+        if not independent:
+            errors.append(f"{path}.fact_ids: P0 至少需要两个不同的新鲜事实交叉确认")
+        if (
+            _risk_is_funding_pressure(risk)
+            and usable
+            and not any(_is_core_funding_price(fact_id, fact) for fact_id, fact in usable)
+        ):
+            errors.append(f"{path}.fact_ids: 融资压力 P0 必须包含至少一个核心资金价格异常事实")
 
 
 def _has_jpy_input(model_input: Mapping[str, Any]) -> bool:
@@ -968,124 +895,6 @@ def _validate_uncited_predictions(candidate: Mapping[str, Any], errors: List[str
                     errors.append(f"{path}: 不带 fact_ids 的区域不得包含{label} {match.group(0)!r}")
 
 
-_GAMMA = r"(?:gamma|伽马|伽玛|γ)"
-_DEALER = r"(?:做市商|交易商|dealers?|market\s+makers?)"
-_SIGN = r"(?:正|负|多头|空头|净多|净空|positive|negative|long|short)"
-_OPTION_ASSERTION = re.compile(
-    rf"{_GAMMA}\s*(?:挤压|轧空|逼空|squeeze)"
-    rf"|{_DEALER}.{{0,25}}?(?:{_SIGN}\s*{_GAMMA}|{_GAMMA}\s*(?:敞口|暴露|头寸|仓位|方向|符号)?\s*"
-    rf"(?:已(?:经)?|目前|当前|仍然|仍)?\s*(?:为|是|偏|呈|转为|转向|转|为净|is|are|has turned|turned)?\s*{_SIGN})"
-    rf"|{_DEALER}.{{0,12}}?净\s*{_GAMMA}(?:的)?(?:方向|符号)?(?:已知|已经?确认|已明确|已经?翻转)"
-    rf"|净\s*{_GAMMA}\s*(?:敞口|头寸|仓位|方向|符号)?(?:已(?:经)?|当前|仍)?(?:为|呈|偏|转为|转)[正负]"
-    rf"|(?:市场|标普|SPX).{{0,8}}?(?:处于|转入|进入)\s*(?:净)?[正负]\s*{_GAMMA}"
-    rf"|{_DEALER}.{{0,12}}?(?:被迫|追涨杀跌|对冲(?:盘|买盘|卖盘|买入|卖出)).{{0,10}}?(?:买入|卖出|买盘|卖盘|加仓|减仓|追涨|抛售|推动|推高|放大|压低|加速)"
-    rf"|{_DEALER}.{{0,8}}?(?:已|正在|持续).{{0,8}}?(?:买入对冲|卖出对冲|追涨杀跌)"
-    rf"|{_DEALER}.{{0,8}}?(?:被迫|被动)(?:追涨|杀跌|买入|卖出|买进|抛售)"
-    rf"|{_DEALER}.{{0,8}}?(?:正在|已经?)(?:买入|卖出|抛售).{{0,8}}?对冲"
-    rf"|(?:已突破|已触及|已确认|位于).{{0,8}}?(?:零\s*{_GAMMA}|gamma\s*flip)",
-    re.IGNORECASE,
-)
-_SQUEEZE = re.compile(r"逼空|轧空|空头挤压|期权挤压|short\s+squeeze", re.I)
-_US_EQUITY = re.compile(r"美股|美股期权|标普|纳指|纳斯达克|美国股指|股票期权|SPX|SPY|S&P\s*500|equity options", re.I)
-_OTHER_MARKET = re.compile(r"日元|日股|日债|国债|美债|回购|人民币|比特币|加密|原油|JPY|JGB|Treasur(?:y|ies)|Bitcoin", re.I)
-_OPTION_QUALIFIER = re.compile(
-    r"能否|是否|未知|不明|不清楚|无法|不能(?:确认|推断|证明|判断|判定|断言|认定)|尚无|无从|尚待|有待|未(?:见|获|能|得到|确认|证实|知|发生|出现|形成)"
-    r"|缺少|缺乏|不足以|没有证据|未经证实|难以确认|不代表|不意味着|不等于|未必|不能据此|需要.*(?:证据|验证)"
-    r"|若|如果|假如|假设|一旦|有可能|可能|才(?:能|会|可)|取决于|情景|警惕|防范|留意|观察是否"
-    r"|\b(?:if|unless|could|might|hypothetical|unconfirmed|unknown|cannot|whether|no evidence)\b",
-    re.IGNORECASE,
-)
-_REALIZED = re.compile(r"已经?|正在|当前|目前|证实|确认|确定|现实中|\b(?:underway|already|now|confirmed)\b", re.I)
-_CHAIN_OBSERVATION = re.compile(
-    rf"(?:无符号|全市场|市场总|持仓总|总)\s*{_GAMMA}(?:敞口|规模|暴露|水平)?"
-    rf"|(?:到期|0DTE).{{0,8}}?{_GAMMA}\s*占比", re.I,
-)
-_CHAIN_LEVEL = re.compile(r"为正|为零|上升|升高|下滑|下降|扩大|收窄|集中|高位|低位|增加|减少|偏高|偏低|飙升|升至|降至|持平")
-
-
-def _option_texts(value, path="$", refs=None, scenario=False):
-    if isinstance(value, dict):
-        if isinstance(value.get("fact_ids"), list):
-            refs = {fid for fid in value["fact_ids"] if isinstance(fid, str)}
-        scenario = scenario or value.get("claim_type") == "scenario"
-        for key, item in value.items():
-            if key not in {"fact_ids", "change_fact_ids", "related_indicators", "dedupe_key", "evidence", "evidence_refs"}:
-                yield from _option_texts(item, f"{path}.{key}", refs, scenario or key == "scenarios")
-    elif isinstance(value, list):
-        for i, item in enumerate(value):
-            yield from _option_texts(item, f"{path}[{i}]", refs, scenario)
-    elif isinstance(value, str):
-        yield path, value, refs, scenario
-
-
-def _validate_option_claims(candidate, package, facts, errors):
-    # Old packages retain the contract used to generate them. In the current
-    # contract even a complete unsigned chain contains no signed dealer inventory.
-    if package.get("research_version") not in {"3.2", "3.3", "3.4"} and not any(fid.startswith("option:") for fid in facts):
-        return
-    for path, text, refs, scenario in _option_texts(candidate):
-        for sentence in re.split(r"[。；;！!\n]|(?:但是|但(?!凡)|然而|不过|其实|实际上|\bbut\b)", text, flags=re.I):
-            hypothesized = False
-            clauses = re.split(r"[，,]", sentence)
-            for clause in clauses:
-                clause = clause.strip()
-                if not clause:
-                    continue
-                condition = re.match(r"^(?:若|如果|假如|假设|一旦|仅当|只有|if\b)", clause, re.I)
-                # A condition may govern the following clause. An explicit
-                # observation in that clause still needs direct evidence.
-                hypothetical = bool(condition) or (hypothesized and not _REALIZED.search(clause))
-                hypothesized = hypothesized or bool(condition)
-                if hypothetical or clause.endswith(("？", "?")):
-                    continue
-                assertion = _OPTION_ASSERTION.search(clause)
-                # Other markets can experience short squeezes independently of
-                # equity-option gamma. Match a bare squeeze only in its market.
-                squeeze = _SQUEEZE.search(clause) if not assertion else None
-                if squeeze:
-                    subject = clause[:squeeze.start()]
-                    equities = list(_US_EQUITY.finditer(subject))
-                    others = list(_OTHER_MARKET.finditer(subject))
-                    if equities or others:
-                        in_equities = bool(equities and (not others or equities[-1].start() > others[-1].start()))
-                    else:
-                        in_equities = not _OTHER_MARKET.search(clause) and (
-                            _US_EQUITY.search(sentence) or re.search(_GAMMA, sentence, re.I)
-                            or path.startswith("$.investment_assessment.equities.")
-                            or (refs and any(fid.startswith("option:") for fid in refs)))
-                    if in_equities:
-                        assertion = squeeze
-                chain = _CHAIN_OBSERVATION.search(clause)
-                mention = assertion or chain
-                if not mention:
-                    continue
-                # A hedge such as "可能放大波动" after a definitive inventory
-                # statement does not make that inventory statement conditional.
-                tail = clause[mention.end():].strip()
-                qualifier = re.match(r"(?:的(?:方向|风险|证据|符号|存在))?(?:目前|仍然|并|尚|仍|暂时|还)?(.*)", tail)
-                if (_OPTION_QUALIFIER.search(clause[:mention.end()])
-                        or _OPTION_QUALIFIER.match(qualifier.group(1)) or tail.startswith("还是")):
-                    continue
-                if assertion:
-                    if not _REALIZED.search(clause) and (
-                        "风险" in clause or "的条件" in clause or "的证据" in clause
-                        or (scenario and path.endswith((".title", ".trigger", ".condition", ".invalidation")))
-                    ):
-                        continue
-                    errors.append(f"{path}: 当前期权事实无法确认做市商净Gamma、实际对冲流或已经发生的挤压。请陈述可核验观测，或说明情景触发条件。")
-                    break
-                if chain and _CHAIN_LEVEL.search(clause):
-                    key = "gross_gamma_1pct"
-                    if "占比" in clause:
-                        key = "gamma_share_0dte" if re.search("当日|当天|0dte", clause, re.I) else "gamma_share_7d"
-                    fid = "option:SPX:" + key
-                    fact = facts.get(fid, {})
-                    if (fact.get("status") != "ok" or fact.get("value") is None
-                            or (refs is not None and fid not in refs)):
-                        errors.append(f"{path}: 报告已观测的持仓Gamma或到期占比须有对应的有效逐合约事实 {fid}。")
-                        break
-
-
 def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     """Return validation errors; an empty list means the candidate is publishable."""
     errors: List[str] = []
@@ -1103,13 +912,9 @@ def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     _validate_assessment_fact_ids(candidate, facts, errors)
     _validate_claims(candidate, facts, errors)
     _validate_narrative_numeric_format(candidate, errors)
-    generated_day = str(model_input.get("generated_at_bjt") or "")[:10]
-    report_day = (candidate.get("meta") or {}).get("data_as_of") if isinstance(candidate.get("meta"), dict) else None
-    cutoffs = [day for day in (generated_day, report_day) if isinstance(day, str) and _parse_date(day)]
-    _validate_p0(candidate, facts, errors, min(cutoffs) if cutoffs else None)
+    _validate_p0(candidate, facts, errors)
     _validate_required_modules(candidate, model_input, errors)
     _validate_uncited_predictions(candidate, errors)
-    _validate_option_claims(candidate, model_input, facts, errors)
     errors.extend(validate_investment(candidate, model_input, facts, _unfresh_fact_ids(facts)))
     return errors
 

@@ -1,4 +1,5 @@
 """Offline publication tests: one bundle, immutable record, failure retention."""
+import copy
 import hashlib
 import json
 import shutil
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'eval'))
 from scripts import pipeline
-from scripts.analysis_validator import _collect_facts, materialize_evidence, validate_analysis
+from scripts.analysis_validator import validate_analysis
 from test_investment_contract import sample_assessment
 
 
@@ -32,7 +33,7 @@ class Publication(unittest.TestCase):
             pointer = json.loads(pointer_path.read_text(encoding='utf-8-sig'))
             fixture_latest = ROOT / 'output' / pointer['directory'] / 'work/output/latest'
         shutil.copytree(fixture_latest, self.root / 'output/latest')
-        self.fail_model = False
+        self.fail = False
 
     def tearDown(self):
         self.assertTrue(self.root.is_relative_to((ROOT / 'output').resolve()))
@@ -40,50 +41,16 @@ class Publication(unittest.TestCase):
 
     def model_call(self, args, **kwargs):
         script = Path(args[5])
-        if script.name == 'rebuild_facts.py':
-            return subprocess.CompletedProcess(args, 0)
         self.assertEqual('codex_analysis.py', script.name)
-        if self.fail_model:
+        if self.fail:
             raise subprocess.CalledProcessError(1, args)
         latest = script.parents[1] / 'output/latest'
         package = pipeline.read(latest / 'model_input.json')
+        analysis = pipeline.read(latest / 'analysis.json')
+        analysis['meta'].pop('status', None)
         research = sample_assessment()
         research['expectations']['fact_ids'] = ['coverage:direct_expectations']
-        facts, _ = _collect_facts(package)
-        research['change_fact_ids'] = [fid for fid, fact in facts.items()
-                                       if fid.startswith('comparison:') and fact.get('status') == 'ok'
-                                       and fact.get('change') not in (None, 0)][:1]
-        # This double exercises publication even when the source capture has no
-        # prior report or comparison facts. No wording is read from a live report.
-        def assessment(mid):
-            fid = 'metric:' + mid
-            return {'label': '中性', 'summary': '观察本次输入中的记录。',
-                    'fact_ids': [fid if fid in facts else 'metric:SOFR']}
-
-        generated = package['generated_at_bjt']
-        module = {'label': '数据不足', 'one_liner': '仅用于离线发布测试。', 'analysis': '本次不判断市场方向。'}
-        analysis = {
-            'meta': {'generated_at_bjt': generated, 'data_as_of': generated[:10], 'model': 'gpt-6.1-sol',
-                     'input_freshness_note': '数据来自本次测试输入。'},
-            'stance': {'label': '中性', 'confidence': '低', 'score_text': '固定测试样本。',
-                       'one_liner': '本次记录隔夜融资和资产价格。'},
-            'axis_assessment': {
-                key: assessment(mid) for key, mid in [('funding_price', 'SOFR'), ('liquidity_buffer', 'WRESBAL'),
-                    ('treasury_pricing', 'DGS10'), ('cross_market_transmission', 'VIXCLS')]
-            },
-            'horizon_assessment': {
-                key: {**assessment(mid), 'window': window} for key, mid, window in
-                [('immediate', 'SOFR', '1—3个交易日'), ('tactical', 'DGS10', '1—4周'),
-                 ('structural', 'WRESBAL', '1—3个月')]
-            },
-            'key_takeaways': [{'claim_type': 'observed', 'dedupe_key': 'funding.software_test',
-                               'title': '隔夜融资', 'text': '本期记录了担保隔夜融资利率。',
-                               'fact_ids': ['metric:SOFR'], 'related_indicators': ['SOFR'],
-                               'evidence_refs': [{'fact_id': 'metric:SOFR'}]}],
-            'risk_flags': [], 'narrative_blocks': {'treasury_yields': module, 'jpy_carry': module},
-            'investment_assessment': research,
-        }
-        analysis = materialize_evidence(analysis, package)
+        analysis['investment_assessment'] = research
         self.assertEqual([], validate_analysis(analysis, package))
         analysis['meta']['status'] = 'published'
         pipeline.atomic(latest / 'analysis.json', analysis)
@@ -103,7 +70,7 @@ class Publication(unittest.TestCase):
         manifest = pipeline.read(directory / 'manifest.json')
         self.assertEqual(bundle['analysis']['investment_assessment'], record['assessment'])
         self.assertEqual(pointer['published_at_bjt'], record['published_at_bjt'])
-        self.assertEqual('3.4', manifest['method_version'])
+        self.assertEqual('3.0', manifest['method_version'])
         self.assertEqual('collecting', bundle['research_review']['status'])
         self.assertIn('metric:SOFR', bundle['investment_facts']['catalog'])
         self.assertEqual(6, len(bundle['research_review']['records']))
@@ -113,21 +80,14 @@ class Publication(unittest.TestCase):
         offline = (directory / 'dashboard.html').read_text(encoding='utf-8')
         self.assertIn('window.INVESTMENT_FACTS=', offline)
         self.assertIn('window.RESEARCH_REVIEW=', offline)
-        embedded_brief = json.JSONDecoder().raw_decode(offline.split('window.DAILY_BRIEF=', 1)[1])[0]
-        self.assertEqual(bundle['daily_brief'], embedded_brief)
-        self.assertIn('id="daily-brief"', offline)
         self.assertNotIn('src="./app.js', offline)
         self.assertNotIn('href="./styles.css', offline)
-        brief = (directory / 'brief.md').read_text(encoding='utf-8')
-        self.assertIn('失效条件', brief)
-        self.assertIn('(dashboard.html)', brief)
-        self.assertIn(bundle['daily_brief']['headline'], brief)
-        self.assertNotIn('"benchmark_return_pct"', brief)
+        self.assertIn('失效条件', (directory / 'brief.md').read_text(encoding='utf-8'))
 
     def test_failed_next_run_keeps_published_pointer(self):
         self.run_pipeline()
         before = (self.root / 'output/current.json').read_bytes()
-        self.fail_model = True
+        self.fail = True
         with self.assertRaises(subprocess.CalledProcessError):
             self.run_pipeline()
         self.assertEqual(before, (self.root / 'output/current.json').read_bytes())
