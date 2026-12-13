@@ -1,0 +1,118 @@
+{
+  "schema_version": "3.0",
+  "run_id": "20261213_225901_61e6d688",
+  "method_version": "3.0",
+  "model": "gpt-6.1-sol",
+  "source_generated_at_bjt": "2026-12-13T23:01:36+08:00",
+  "source_data_as_of": "2026-12-13",
+  "published_at_bjt": "2026-12-13T23:05:34.726765+08:00",
+  "input_sha256": "6fb620e85d10694b78941dfaeca9fb24bb505614704288488bec342b860f59d1",
+  "dedupe_key": "053b984d8f44f1f0107ab36e60cbb283a69139e0152b6ce8c1327d6837fde798",
+  "historical_snapshot": false,
+  "assessment": {
+    "summary": "现金数量改善提供抵消，但融资绝对成本、实际贴现率较长窗口上升与下游风险溢价恶化，使中期流动性贡献仍偏抑制。近期反弹和腹部名义回落尚不足以确认持续改善。",
+    "change_summary": "相对上次成功事实包，TGA下降、准备金与SOMA增加改善数量背景，RRP缓冲进一步减少；融资价格与实际收益率上升，信用和波动率恶化。依据comparison:TGA、comparison:WRESBAL、comparison:SOMA、comparison:RRPONTSYD、comparison:EFFR、comparison:DFII5、comparison:DFII7、comparison:BAMLH0A0HYM2及comparison:VIXCLS，不推测上次模型观点。",
+    "equities": {
+      "liquidity_bias": "压制",
+      "confidence": "中等",
+      "horizon": "2—12周",
+      "summary": "数量支持尚未抵消风险溢价与真实贴现率约束，仅评价流动性贡献。",
+      "transmission": "现金释放改善融资可得性，但信用风险补偿上升削弱估值支持；名义利率下降不能直接等同实际贴现率下降，更不能排除增长恶化。",
+      "confirmation": "股指多期回撤与信用、波动率方向一致；最新反弹是反向证据，尚缺持续修复和盈利确认。",
+      "invalidation": "若准备金持续改善、同日融资利差稳定，腹部实际收益率持续下降且信用利差收窄、股市多期转强，则抑制判断失效。",
+      "coverage_limits": "缺增长和盈利修正，不能形成完整股票回报结论；IORB同日匹配缺失。",
+      "fact_ids": [
+        "trend:TGA:20obs",
+        "trend:WRESBAL:5obs",
+        "trend:DFII5:60obs",
+        "trend:DFII7:60obs",
+        "trend:BAMLH0A0HYM2:20obs",
+        "market:SP500:20obs",
+        "market:NASDAQCOM:20obs",
+        "market:SP500:level",
+        "coverage:growth_earnings"
+      ]
+    },
+    "bitcoin": {
+      "liquidity_bias": "压制",
+      "confidence": "低",
+      "horizon": "2—12周",
+      "summary": "美元融资成本与广义风险承担背景仍构成约束，近期价格回升仅提供有限反证。",
+      "transmission": "融资成本和真实无风险回报影响持有机会成本及风险承受力；数量改善可能缓解约束，但不能推断BTC新增资金流。",
+      "confirmation": "近期价格回升与较长窗口明显回撤并存，尚未确认中期修复；股票表现不构成BTC资金流证据。",
+      "invalidation": "若融资成本约束缓解、实际收益率持续回落，BTC价格多期转强且补充的现货资金流持续改善，则抑制判断失效。",
+      "coverage_limits": "缺ETF流、稳定币供给、合约仓位及资金费率，不能认定杠杆去化完成或买入机会；BTC按含周末日频观测。",
+      "fact_ids": [
+        "trend:EFFR:20obs",
+        "trend:DFII5:60obs",
+        "trend:TGA:20obs",
+        "market:CBBTCUSD:5obs",
+        "market:CBBTCUSD:20obs",
+        "market:CBBTCUSD:60obs",
+        "coverage:btc_flows_leverage"
+      ]
+    },
+    "expectations": {
+      "status": "部分覆盖",
+      "summary": "覆盖FRBSF预期短率与期限溢价模型，以及国债价格反应；缺直接期货及调查预期，已计价程度和预期差未知。",
+      "fact_ids": [
+        "metric:FRBSF_EXPECTED_SHORT_2Y",
+        "metric:FRBSF_TERM_PREMIUM_2Y",
+        "metric:FRBSF_EXPECTED_SHORT_10Y",
+        "metric:FRBSF_TERM_PREMIUM_10Y",
+        "coverage:direct_expectations"
+      ]
+    },
+    "scenarios": {
+      "base": {
+        "path": "数量支持与融资、风险溢价约束并存，美股与BTC的流动性环境维持偏抑制且反复。",
+        "trigger": "准备金改善但RRP仍薄，腹部实际收益率未持续下降，信用利差尚未持续收窄。",
+        "invalidation": "上游资金与贴现率同步持续改善，或财政现金回笼叠加核心融资溢价持续扩大。",
+        "fact_ids": [
+          "derived:RRP_BUFFER",
+          "trend:WRESBAL:5obs",
+          "trend:DFII5:20obs",
+          "trend:BAMLH0A0HYM2:20obs"
+        ]
+      },
+      "upside": {
+        "path": "现金支持传入融资与贴现率，风险承担修复；BTC需自身资金流确认。",
+        "trigger": "准备金持续回升、有效同日融资利差稳定，实际收益率下降并伴随信用收窄及资产多期转强。",
+        "invalidation": "实际收益率重新上行或信用持续扩大，数量改善停止传导。",
+        "fact_ids": [
+          "trend:WRESBAL:5obs",
+          "coverage:sofr_iorb_matching",
+          "trend:DFII7:5obs",
+          "market:SP500:20obs",
+          "market:CBBTCUSD:20obs",
+          "coverage:btc_flows_leverage"
+        ]
+      },
+      "downside": {
+        "path": "财政回笼穿透薄缓冲，融资约束与风险溢价恶化共同压制美股和BTC。",
+        "trigger": "结算净筹资得到确认，TGA持续回升、准备金下降，并出现有效同日融资溢价扩大及信用继续走弱。",
+        "invalidation": "财政回笼未发生或被准备金补充抵消，融资利差稳定且信用止跌。",
+        "fact_ids": [
+          "calendar:7d",
+          "derived:RRP_BUFFER",
+          "metric:TGA",
+          "metric:WRESBAL",
+          "metric:SOFR_VOLUME",
+          "coverage:sofr_iorb_matching",
+          "trend:BAMLH0A0HYM2:20obs"
+        ]
+      }
+    },
+    "next_checks": [
+      "修复IORB未来日期及同日匹配，核查融资尾部、成交规模和常备工具使用。",
+      "核查已公告结算对应到期和净筹资，并对照TGA与准备金后续方向。",
+      "观察腹部实际收益率下降能否与信用收窄、股市多期修复同步。",
+      "补充BTC现货资金流、稳定币与衍生杠杆，区分反弹和持续资金支持。",
+      "更新离岸基差及同日美日利差，核验混合来源日本国债和CFTC净仓文字。"
+    ]
+  },
+  "entry_rule": "first valid price date >= UTC publication date + 2 calendar days",
+  "evaluation_cutoff_rule": "price date <= UTC evaluation date - 2 calendar days",
+  "record_type": "prospective_research_observation",
+  "previous_run_id": "20261103_171111_681fcfa1"
+}
