@@ -82,7 +82,7 @@ class OptionIntegration(unittest.TestCase):
         pipeline.atomic(self.latest.parent / "history_coverage.json", {"series": [], "missing": []})
 
     def prepare(self, fetch):
-        with patch.object(pipeline, "ROOT", self.root):
+        with patch.object(pipeline, "ROOT", self.root), patch("scripts.cds.capture_reports", return_value=({}, None)):
             if fetch:
                 with patch("scripts.investment_facts.build_market_context", return_value=copy.deepcopy(self.context)), \
                      patch("scripts.option_positioning.capture_positioning", return_value=copy.deepcopy(self.pos)):

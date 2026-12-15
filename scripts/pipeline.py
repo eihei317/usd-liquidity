@@ -3,11 +3,11 @@ from pathlib import Path
 import argparse, contextlib, datetime, gzip, hashlib, json, os, shutil, sqlite3, subprocess, sys, uuid, time
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'output'
-RESEARCH_VERSION = '3.4'
+RESEARCH_VERSION = '3.5'
 sys.path.insert(0,str(ROOT))
 
 def require_history_complete(coverage):
-    optional = {r['id'] for r in coverage.get('series', []) if r.get('kind') == 'options' and r.get('optional')}
+    optional = {r['id'] for r in coverage.get('series', []) if r.get('kind') in ('options', 'cds') and r.get('optional')}
     missing = [sid for sid in coverage.get('missing', []) if sid not in optional]
     if missing or coverage.get('treasury_failures') or coverage.get('option_source_failures'):
         raise RuntimeError('历史覆盖未完成，已保留抓取产物但停止发布：'+json.dumps({'missing':missing,'source_failures':coverage.get('treasury_failures',[]),'option_source_failures':coverage.get('option_source_failures',[])},ensure_ascii=False))
@@ -103,8 +103,9 @@ def market_context_for_capture(stamp, old_context, fetch):
     return build_market_context(stamp, fetch=fetch, previous_context=old_context)
 
 
-def prepare_research(latest, previous_package=None, fetch=False, previous_snapshot=None):
+def prepare_research(latest, previous_package=None, fetch=False, previous_snapshot=None, *, full=False):
     from scripts.analysis import analysis_output_contract
+    from scripts.cds import capture_reports, attach_cds
     from scripts.investment_facts import MARKET_SERIES, enrich_package, option_package_comparisons
     from scripts.options_research import attach_options, capture_inputs
     package=read(latest/'model_input.json')
@@ -119,9 +120,16 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
     capture = capture_inputs(package['generated_at_bjt'], read(option_path) if option_path.exists() else None,
                              ROOT/'.workbuddy/option_chains', fetch=fetch)
     atomic(option_path, capture)
+    cds_path = latest/'cds_capture.json'
+    cds, cds_timing = capture_reports(package['generated_at_bjt'], read(cds_path) if cds_path.exists() else None,
+                                      fetch=fetch, full=full)
+    if cds:
+        atomic(cds_path, cds)
     if fetch:
         timing_path = latest/'fetch_timings.json'
         timings = read(timing_path) if timing_path.is_file() else {}
+        if cds_timing:
+            timings['cds'] = cds_timing
         sources = capture['positioning'].get('sources', {})
         timings['cftc'] = {'observed_concurrency': 1 if sources else 0,
                            'jobs': [{'name': name, 'status': source['status'], 'seconds': source.get('seconds')}
@@ -131,23 +139,29 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
     investment = package['data']['facts']['investment']
     option_comparisons = option_package_comparisons(investment['options'], previous_package, package['generated_at_bjt'])
     investment['comparison_facts'].extend(row for row in option_comparisons if row['status'] == 'ok')
+    cds_rows, cds_details, cds_charts, cds_readings = attach_cds(package, cds, db, previous_package)
     dashboard = read(latest/'dashboard_data.json')
     dashboard['option_readings'] = option_readings
-    dashboard['charts'] = [c for c in dashboard.get('charts', []) if not c['id'].startswith('options_')] + option_charts
+    dashboard['cds_readings'] = cds_readings
+    def research_charts(data):
+        return [c for c in data.get('charts', []) if not c['id'].startswith(('options_', 'cds_'))] + option_charts + cds_charts
+    dashboard['charts'] = research_charts(dashboard)
     charts_path = latest/'charts.json'
     if charts_path.exists():
         charts = read(charts_path)
-        charts['charts'] = [c for c in charts.get('charts', []) if not c['id'].startswith('options_')] + option_charts
+        charts['charts'] = research_charts(charts)
         atomic(charts_path, charts)
     coverage_path=latest.parent/'history_coverage.json'
     if coverage_path.exists():
         coverage=read(coverage_path)
-        coverage['series']=[r for r in coverage['series'] if r['kind'] not in ('market','options')]
+        coverage['series']=[r for r in coverage['series'] if r['kind'] not in ('market','options','cds')]
         for sid in MARKET_SERIES:
             rows = context.get('price_history', {}).get(sid, [])
             source_status = context.get('series', {}).get(sid, {}).get('status', 'missing')
             coverage['series'].append({'kind':'market','id':sid,'source':'FRED public source history','source_status':source_status,'observations':len(rows),'first':rows[0]['date'] if rows else None,'last':rows[-1]['date'] if rows else None,'status':'history_available' if len(rows)>1 else 'missing_history'})
         coverage['series'].extend(option_rows)
+        coverage['series'].extend(cds_rows)
+        coverage['cds_details'] = cds_details
         coverage['option_details'] = option_details
         coverage['option_source_failures'] = option_failures
         coverage['missing']=[r['id'] for r in coverage['series'] if r['status']=='missing_history']
@@ -296,7 +310,7 @@ def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
                     head_run = source_run
                 capture_time = read(latest/'model_input.json')['generated_at_bjt']
                 baseline, baseline_snapshot = comparison_baseline(head_run, capture_time)
-                prepare_research(latest,baseline,fetch=(mode in ('update','history')),previous_snapshot=baseline_snapshot)
+                prepare_research(latest,baseline,fetch=(mode in ('update','history')),previous_snapshot=baseline_snapshot,full=mode=='history')
             if (ROOT/'github_sync.json').exists() and mode in ('update','history'):
                 stage('syncing_capture')
                 from scripts.sync_to_github import sync

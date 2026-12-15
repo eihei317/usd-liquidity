@@ -1021,7 +1021,7 @@ def _option_texts(value, path="$", refs=None, scenario=False):
 def _validate_option_claims(candidate, package, facts, errors):
     # Old packages retain the contract used to generate them. In the current
     # contract even a complete unsigned chain contains no signed dealer inventory.
-    if package.get("research_version") not in {"3.2", "3.3", "3.4"} and not any(fid.startswith("option:") for fid in facts):
+    if package.get("research_version") not in {"3.2", "3.3", "3.4", "3.5"} and not any(fid.startswith("option:") for fid in facts):
         return
     for path, text, refs, scenario in _option_texts(candidate):
         for sentence in re.split(r"[。；;！!\n]|(?:但是|但(?!凡)|然而|不过|其实|实际上|\bbut\b)", text, flags=re.I):
@@ -1086,6 +1086,28 @@ def _validate_option_claims(candidate, package, facts, errors):
                         break
 
 
+def _validate_cds_claims(candidate, facts, errors):
+    aliases = {"ORCL": "Oracle|甲骨文", "CRWV": "CoreWeave", "META": "Meta", "AMZN": "Amazon|亚马逊",
+               "GOOGL": "Alphabet|Google|谷歌", "MSFT": "Microsoft|微软", "EQIX": "Equinix", "DLR": "Digital Realty"}
+    for path, text, refs, _ in _option_texts(candidate):
+        if not re.search(r"CDS|信用违约互换|违约保护|违约保险", text, re.I):
+            continue
+        cited = {facts[k]["id"]: facts[k] for k in (refs or ()) if k.startswith("cds:") and k in facts
+                 and facts[k].get("status") == "ok" and _fact_is_fresh(facts[k])}
+        mentioned = {ticker for ticker, pattern in aliases.items() if re.search(ticker + "|" + pattern, text, re.I)}
+        if not mentioned or not mentioned.issubset(cited):
+            errors.append(path + ": CDS 须点名公司并在同一项 fact_ids 引用其当期成交。没有对应事实就略过。")
+            continue
+        for sentence in re.split(r"[。；！]", text):
+            if not re.search(r"CDS|违约保护|违约保险|信用违约互换", sentence, re.I):
+                continue
+            if re.search(r"收盘价|持续扩大|持续走阔|持续收窄|违约概率为", sentence):
+                errors.append(path + ": CDS 成交无法给出收盘价、持续趋势或违约概率。")
+            if re.search(r"走阔|扩大|收窄|上升|上行|下降|下行|变贵|变便宜|攀升|持平|回落|升高|抬升|升至|降至|涨|跌", sentence):
+                if any(cited[t].get("change") is None for t in mentioned):
+                    errors.append(path + ": CDS 缺少同一合约的可比成交，不能判断变化。")
+
+
 def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     """Return validation errors; an empty list means the candidate is publishable."""
     errors: List[str] = []
@@ -1110,6 +1132,8 @@ def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     _validate_required_modules(candidate, model_input, errors)
     _validate_uncited_predictions(candidate, errors)
     _validate_option_claims(candidate, model_input, facts, errors)
+    if model_input.get("research_version") == "3.5":
+        _validate_cds_claims(candidate, facts, errors)
     errors.extend(validate_investment(candidate, model_input, facts, _unfresh_fact_ids(facts)))
     return errors
 

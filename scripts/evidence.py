@@ -184,6 +184,13 @@ def _describe_fact(fact):
     mid = str(fact.get("id") or fid.rsplit(":", 1)[-1])
     if fid in _OPTION_NAMES:
         return _option_evidence(fact, fid)
+    if fid.startswith("cds:"):
+        n = fact["trade_count"]
+        basis = "仅一笔合格成交" if n == 1 else f"{n}笔合格成交的中位数"
+        text = f"{fact['as_of']}，{fact['name']}为{_quantity(fact['value'], 'bp')}（{basis}）。"
+        if _number(fact.get("change")):
+            text += f"同到期日合约在{fact['previous_as_of']}的中位数为{_quantity(fact['previous'], 'bp')}。"
+        return text
     if fid.startswith("calendar:"):
         return _calendar_evidence(fact)
     if fid.startswith("event:"):

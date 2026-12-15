@@ -415,6 +415,42 @@ function appendOptionReference(root, fact, windowSize, unit) {
   }
 }
 
+function renderCDS(readings, audit) {
+  const section = document.getElementById("cds-section");
+  const panel = document.getElementById("cds-panel");
+  if (!section || !panel) return;
+  const rows = Object.values(readings || {}).filter(f => Number.isFinite(f.value));
+  rows.sort((a, b) => b.as_of.localeCompare(a.as_of));
+  section.hidden = rows.length === 0;
+  panel.replaceChildren();
+  if (!rows.length) return;
+  panel.appendChild(el("p", "", "给企业债务买违约保护要花多少钱？下表按公司列出最近的美元 CDS 成交利差。"));
+  panel.appendChild(investmentTable(["公司", "成交日期", "利差中位数", "合格笔数", "同合约变化", "使用范围"], rows.map(f => [
+    f.name.split(" 五年期")[0], f.as_of, optionNumber(f.value) + " bp", String(f.trade_count),
+    Number.isFinite(f.change) ? (f.change > 0 ? "+" : "") + optionNumber(f.change) + " bp（较 " + f.previous_as_of + "）" : "—",
+    f.status !== "ok" ? "仅历史" : f.trade_count === 1 ? "单笔参考" : "本期样本"
+  ])));
+  panel.appendChild(el("p", "options-meta", "DTCC 公开成交 · 本期观察日 " + audit.target +
+    "（UTC）。只统计直接披露利差的合格交易，不代表收盘报价。两次样本须到期日相同、相隔不超过七天且各有至少两笔，才显示变化。"));
+}
+
+function appendCDSCoverage(root, audit) {
+  if (!audit?.target) return;
+  const detail = el("details", "options-audit");
+  const gaps = Object.entries(audit.file_gaps);
+  detail.appendChild(el("summary", "", "企业 CDS · " + audit.files_ok + " 份日文件，" + gaps.length + " 份缺失或抓取异常"));
+  detail.appendChild(el("p", "options-meta", audit.start + " 至 " + audit.through +
+    "。此前历史未核实。按 UTC 成交日期统计，排除组合、预付费、单位异常及撤回或更正的原记录。无合格成交的工作日含休市日，均保留为空。"));
+  if (gaps.length) detail.appendChild(el("p", "options-meta", gaps.map(([d, s]) => d + " " + s).join("、")));
+  for (const [ticker, days] of Object.entries(audit.no_observation)) {
+    const more = el("details", "options-audit");
+    more.appendChild(el("summary", "", ticker + " · " + days.length + " 个工作日无合格利差"));
+    more.appendChild(el("p", "options-meta", days.join("、")));
+    detail.appendChild(more);
+  }
+  root.appendChild(detail);
+}
+
 function renderOptions(options = window.INVESTMENT_FACTS?.options) {
   const root = document.getElementById("options-panel");
   if (!root) return;
@@ -886,7 +922,9 @@ function renderCharts(charts, chartGroups, dashboard) {
   if (optionsContainer) {
     optionsContainer.replaceChildren(...allCharts.filter(chart => chart.id.startsWith("options_")).map(renderChartCard));
   }
-  const otherCharts = optionsContainer ? allCharts.filter(chart => !chart.id.startsWith("options_")) : allCharts;
+  const cdsContainer = document.getElementById("cds-charts");
+  if (cdsContainer) cdsContainer.replaceChildren(...allCharts.filter(c => c.id.startsWith("cds_")).map(renderChartCard));
+  const otherCharts = allCharts.filter(c => !c.id.startsWith("cds_") && !(optionsContainer && c.id.startsWith("options_")));
   const byId = new Map(otherCharts.map(chart => [chart.id, chart]));
   
   const defaultCoreChartIds = [
@@ -979,10 +1017,11 @@ function renderChartStats(chart) {
 }
 
 function renderChartCard(rawChart) {
-  const chart = rawChart.id.startsWith("options_") ? rawChart : limitChartToRecentMonth(rawChart);
+  const isCDS = rawChart.id.startsWith("cds_");
+  const chart = rawChart.id.startsWith("options_") || isCDS ? rawChart : limitChartToRecentMonth(rawChart);
   const card = el("article", "card chart-card");
   card.appendChild(el("h3", "", chart.title));
-  card.appendChild(renderChartStats(chart));
+  if (!isCDS) card.appendChild(renderChartStats(chart));
   if (!chart.series || !chart.series.length) {
     card.appendChild(el("p", "empty", "暂无可绘制数据"));
   } else {
@@ -1041,6 +1080,12 @@ function buildScales(chart, unit) {
 function drawChartJS(chart, canvas) {
   const allDates = chart.series.flatMap(s => s.points || []);
   const labels = Array.from(new Set(allDates.map(p => p.date))).sort();
+  const sparse = chart.id.startsWith("cds_");
+  if (sparse && labels.length > 1) {
+    const start = Date.parse(labels[0]), end = Date.parse(labels[labels.length - 1]);
+    labels.length = 0;
+    for (let d = start; d <= end; d += 86400000) labels.push(new Date(d).toISOString().slice(0, 10));
+  }
   const unit = chart.id.startsWith("options_") ? researchUnit(chart.unit) : chart.unit || "";
 
   const datasets = chart.series.map((s, index) => {
@@ -1052,7 +1097,9 @@ function drawChartJS(chart, canvas) {
       borderColor: chartColors[index % chartColors.length],
       backgroundColor: chartColors[index % chartColors.length] + "20",
       borderWidth: 2,
-      pointRadius: 2,
+      showLine: !sparse,
+      pointRadius: sparse ? 3 : 2,
+      pointBackgroundColor: sparse ? chartColors[index % chartColors.length] : undefined,
       pointHoverRadius: 5,
       tension: 0.1,
       fill: false,
@@ -1170,6 +1217,7 @@ async function init() {
     renderDailyBrief(analysis);
     const optionReadings = dashboard.option_readings ?? window.INVESTMENT_FACTS?.options;
     renderOptions(optionReadings);
+    renderCDS(dashboard.cds_readings, dashboard.history_coverage?.cds_details);
     renderInvestmentAssessment(analysis);
     renderInvestmentFacts();
     renderResearchReview();
@@ -1183,6 +1231,7 @@ async function init() {
     renderIndicators(dashboard.indicator_groups);
     renderDataQuality(dashboard.data_quality);
     appendOptionsCoverage(document.getElementById("data-quality"), dashboard.history_coverage?.option_details, optionReadings);
+    appendCDSCoverage(document.getElementById("data-quality"), dashboard.history_coverage?.cds_details);
     if(dashboard.history_coverage){
       const host=document.getElementById('data-quality');
       const detail=el('details','history-coverage');

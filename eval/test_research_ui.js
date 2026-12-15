@@ -27,7 +27,8 @@ function allNodes(node) { return [node, ...node.children.flatMap(allNodes)]; }
 
 function makeContext() {
   const ids = ["investment-assessment", "investment-facts", "research-review", "daily-brief", "key-signals",
-    "options-panel", "options-charts", "charts-core", "charts-background", "data-quality"];
+    "options-panel", "options-charts", "charts-core", "charts-background", "data-quality",
+    "cds-panel", "cds-section", "cds-charts"];
   const roots = Object.fromEntries(ids.map(id => [id, new TestNode()]));
   const document = {
     body: new TestNode("body"),
@@ -49,6 +50,15 @@ function makeContext() {
 
 async function main() {
   const {context, roots} = makeContext();
+  context.renderCDS();
+  assert(roots["cds-section"].hidden);
+  context.renderCDS({
+    AMZN: {name: "Amazon 五年期美元 CDS", value: 84.5, status: "historical", as_of: "2026-12-02", trade_count: 3},
+    ORCL: {name: "Oracle 五年期美元 CDS", value: 102, status: "ok", as_of: "2026-12-14", trade_count: 1}
+  }, {target: "2026-12-14"});
+  assert(!roots["cds-section"].hidden);
+  assert.match(roots["cds-panel"].textContent, /Oracle.*102 bp.*单笔参考.*Amazon.*84.5 bp.*仅历史/);
+  assert.doesNotMatch(roots["cds-panel"].textContent, /undefined|NaN/);
   context.renderInvestmentAssessment({});
   assert.match(roots["investment-assessment"].textContent, /本版尚无投资研究结论/);
   assert.doesNotMatch(roots["investment-assessment"].textContent, /中性/);
