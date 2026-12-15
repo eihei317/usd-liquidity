@@ -122,7 +122,7 @@ def parse_report(content, day):
 
 def _download(day, session):
     url = URL.format(day.strftime("%Y_%m_%d"))
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             response = session.get(url, timeout=(6, 15))
             if response.status_code == 404:
@@ -132,9 +132,9 @@ def _download(day, session):
             response.raise_for_status()
             return parse_report(response.content, day)
         except (requests.RequestException, zipfile.BadZipFile, ValueError, csv.Error, EOFError) as exc:
-            if attempt:
+            if attempt == 2:
                 return {"status": type(exc).__name__}
-            time.sleep(1)
+            time.sleep(1 + attempt)
 
 
 def capture_reports(stamp, existing, *, fetch, full=False):

@@ -9,7 +9,15 @@ def git(*args):
     proxies=urllib.request.getproxies()
     proxy=proxies.get('https') or proxies.get('http')
     if proxy:env.update(HTTPS_PROXY=proxy,HTTP_PROXY=proxy)
-    p=subprocess.run(['git','-c','safe.directory='+REPO.as_posix(),*args],cwd=REPO if REPO.exists() else ROOT,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=180)
+    # Buffer the history archive so HTTP proxies receive a length rather than chunked uploads.
+    upload = args[0] == 'push'
+    config = ['-c', 'http.version=HTTP/1.1', '-c', 'http.postBuffer=134217728'] if upload else []
+    command = ['git', '-c', 'safe.directory='+REPO.as_posix(), *config, *args]
+    for attempt in range(2):
+        p=subprocess.run(command,cwd=REPO if REPO.exists() else ROOT,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=480 if upload else 180)
+        if (attempt or not p.returncode or args[0] not in ('pull','ls-remote')
+                or not any(code in p.stderr for code in ('502','503','504'))):
+            break
     if p.returncode:raise RuntimeError(p.stderr.strip())
     return p.stdout.strip()
 def sync(run,phase):

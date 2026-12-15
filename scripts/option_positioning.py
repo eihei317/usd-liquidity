@@ -41,7 +41,7 @@ def _capture_source(kind, cutoff):
     rows = result["rows"]
     try:
         count_query = urlencode({"$select": "count(*) as observations", "$where": where})
-        count = http_get_json(f"{url}?{count_query}", timeout=15, retries=1)
+        count = http_get_json(f"{url}?{count_query}", timeout=15, retries=2)
         expected = int(count[0]["observations"])
         if expected < 0:
             raise ValueError("Invalid CFTC row count")
@@ -50,7 +50,7 @@ def _capture_source(kind, cutoff):
         while len(rows) < expected:
             query = urlencode({"$select": ",".join(_FIELDS), "$where": where,
                                "$order": f"{_DATE} ASC,id ASC", "$limit": _PAGE_SIZE, "$offset": len(rows)})
-            page = http_get_json(f"{url}?{query}", timeout=15, retries=1)
+            page = http_get_json(f"{url}?{query}", timeout=15, retries=2)
             if not isinstance(page, list) or not page or any(not isinstance(row, dict) for row in page):
                 raise ValueError("CFTC returned an empty or invalid page before the advertised count")
             if len(rows) + len(page) > expected:
