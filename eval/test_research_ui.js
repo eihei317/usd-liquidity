@@ -12,6 +12,7 @@ class TestNode {
     this.children = [];
     this._text = "";
     this.className = "";
+    this.style = {};
   }
   set textContent(value) { this._text = String(value); this.children = []; }
   get textContent() { return this._text + this.children.map(node => node.textContent).join(" "); }
@@ -19,15 +20,19 @@ class TestNode {
   append(...nodes) { nodes.forEach(node => this.appendChild(node)); }
   replaceChildren(...nodes) { this.children = []; this._text = ""; this.append(...nodes); }
   addEventListener() {}
+  getContext() { return {}; }
 }
 
 function allNodes(node) { return [node, ...node.children.flatMap(allNodes)]; }
 
 function makeContext() {
-  const roots = Object.fromEntries(["investment-assessment", "investment-facts", "research-review"].map(id => [id, new TestNode()]));
+  const ids = ["investment-assessment", "investment-facts", "research-review", "daily-brief", "key-signals",
+    "options-panel", "options-charts", "charts-core", "charts-background", "data-quality"];
+  const roots = Object.fromEntries(ids.map(id => [id, new TestNode()]));
   const document = {
     body: new TestNode("body"),
     createElement: tag => new TestNode(tag),
+    createTextNode: value => { const node = new TestNode("#text"); node.textContent = value; return node; },
     getElementById: id => roots[id] || null
   };
   const context = {
@@ -49,6 +54,69 @@ async function main() {
   assert.doesNotMatch(roots["investment-assessment"].textContent, /中性/);
 
   const malicious = "<img src=x onerror=alert(1)>";
+  context.renderOptions();
+  assert.equal(roots["options-panel"].textContent, "");
+  const optionFacts = [
+    {fact_id: "option:SPX:gross_gamma_1pct", status: "ok", value: 250000000},
+    {fact_id: "option:SPX:gamma_share_7d", status: "ok", value: 0}
+  ];
+  const options = {
+    model: {status: "ok", value: 5.12, as_of: "2026-11-20", source: malicious, source_url: "javascript:evil()"},
+    positioning: {status: "ok", value: -380, as_of: "2026-11-17", source: "CFTC", source_url: "https://www.cftc.gov"},
+    chain: {status: "ok", as_of: "2026-11-20", observed_at: "2026-11-20T15:00:00-05:00", open_interest_as_of: "2026-11-19",
+      facts: optionFacts, strike_distribution: [{strike: 6550, share_pct: 31.3}]}
+  };
+  context.renderOptions(options);
+  const panel = roots["options-panel"];
+  assert.doesNotMatch(panel.textContent, /近期限|期权未平仓量占比|过去21个交易日/);
+  assert.match(panel.textContent, /5.12 个百分点.*净空 380 手股指期货.*2.5 亿美元.*7日内到期占比 0%.*6,550 点／31.3%/);
+  assert.doesNotMatch(panel.textContent, /当日到期占比/);
+  assert.match(panel.textContent, /行情时刻 2026-11-20.*未平仓量日期 2026-11-19/);
+  const audit = roots["data-quality"];
+  context.appendOptionsCoverage(audit, {model: {missing_sp500_dates: ["2025-11-20", "2026-11-19"]}}, options);
+  assert.match(audit.textContent, /美股期权数据范围与逐日缺口.*2025-11-20，2026-11-19/);
+  assert.deepEqual(allNodes(panel).filter(node => node.tagName === "a").map(node => node.href), ["https://www.cftc.gov"]);
+  for (const status of ["not_configured", "partial", "invalid", "redistribution_unconfirmed", "unavailable_at_cutoff"]) {
+    context.renderOptions({...options, chain: {...options.chain, status}});
+    assert.doesNotMatch(panel.textContent, /2.5 亿美元|6,550 点|SPX 与 SPXW · 真实期权链/);
+    assert.doesNotMatch(panel.textContent, /美股期权数据范围与逐日缺口/);
+  }
+  context.renderOptions({...options, model: {...options.model, status: "partial_latest"},
+    chain: {...options.chain, status: "stale", input_status: ["invalid"]}});
+  assert.match(panel.textContent, /最近可比读数.*5.12 个百分点.*行情已滞后.*2.5 亿美元/);
+  assert.doesNotMatch(panel.textContent, /未配对|未通过校验/);
+  const pendingVix = {...options.model, status: "partial_latest", as_of: "2026-11-27", pairing_message: "等待同日 VIX。"};
+  const pairingAudit = {latest_sp500_as_of: "2026-11-30", latest_vix_as_of: "2026-11-27",
+    missing_vix_dates: ["2026-11-30"]};
+  context.renderOptions({...options, model: pendingVix});
+  assert.match(panel.textContent, /最近可比读数.*观测日 2026-11-27/);
+  assert.doesNotMatch(panel.textContent, /等待同日 VIX/);
+  context.appendOptionsCoverage(audit, {model: pairingAudit}, {model: pendingVix});
+  assert.match(audit.textContent, /缺少 VIX 的日期.*2026-11-30.*等待同日 VIX/);
+  context.renderOptions({...options, model: {...pendingVix, status: "ok", as_of: "2026-11-30"}});
+  assert.doesNotMatch(panel.textContent, /等待同日|最近可比读数/);
+  const renderedCharts = [];
+  context.Chart = class { constructor(_canvas, config) { renderedCharts.push(config); } destroy() {} };
+  const points = [{date: "2025-11-21", value: 1}, {date: "2026-11-20", value: 2}];
+  const sourceChart = {id: "options_model", title: "期权趋势", series: [{label: "模型", points}]};
+  context.renderCharts([sourceChart], [{default_open: true, chart_ids: ["options_model"]},
+    {default_open: false, chart_ids: ["options_model"]}], {});
+  assert.deepEqual(Array.from(renderedCharts[0].data.labels), ["2025-11-21", "2026-11-20"]);
+  assert.match(roots["options-charts"].textContent, /期权趋势/);
+  assert.doesNotMatch(roots["charts-core"].textContent + roots["charts-background"].textContent, /期权趋势/);
+  const weekly = {id: "options_option_oi_share", unit: "%", title: "期权持仓占比", series: [{label: "占比",
+    points: [{date: "2026-11-03", value: 21}, {date: "2026-11-17", value: 25, change: null}]}]};
+  assert(!allNodes(context.renderChartStats(weekly)).some(node => node.tagName === "small"));
+  weekly.series[0].points[1].change = 1.5;
+  assert.match(context.renderChartStats(weekly).textContent, /\+1.50个百分点/);
+  const archived = {stance: {one_liner: "银行拆借稳定"}, investment_assessment: {next_checks: ["明天看融资利差"]}};
+  context.renderDailyBrief(archived);
+  assert.match(roots["daily-brief"].textContent, /银行拆借稳定.*明天看融资利差/);
+  context.renderKeySignals({
+    key_takeaways: [{title: "今日融资", text: "已观察到溢价", related_indicators: ["SOFR"]}],
+    risk_flags: [{title: "下期风险", text: "可能传导", condition: "利差继续扩大", priority: "P1", related_indicators: ["SOFR"]}]
+  });
+  assert.match(roots["key-signals"].textContent, /下期风险.*触发条件：利差继续扩大.*今日融资/);
   const facts = {
     trend_facts: [
       {fact_id: "trend:SOFR:20obs", name: "SOFR", value: 3.94, change: -0.4, unit: "%", change_unit: "percentage points", as_of: "2026-10-30", previous_as_of: "2026-09-30", window_observations: 20, frequency: "daily", status: "ok"},
@@ -112,12 +180,39 @@ async function main() {
   assert.match(roots["investment-facts"].textContent, /不是完整未来发行预测/);
 
   context.location.protocol = "http:";
-  const bundle = {dashboard: {meta: {}}, analysis: {}, investment_facts: facts, research_review: {status: "collecting", records: []}};
+  const digest = {stance: "中性", headline: malicious, comparison: "比上次平稳", evidence: [{text: "利差从1基点升至3基点"}], assets: [{name: "BTC", bias: "压制", summary: "美元融资成本上升"}], watch: "看下次回购利率", alerts: ["拍卖延期"]};
+  facts.options = {...options, volatility_spread: {status: "ok", as_of: "2026-11-20", value: -2,
+    vix_pct: 18, realized_vol_pct: 20, change: -1.25, previous_as_of: "2026-11-19",
+    reference: {window: 252, count: 252, at_or_below: 189, percentile: 75, high: 9.6, start: "2025-11-19", end: "2026-11-19"}},
+    open_interest_share: {status: "ok", as_of: "2026-11-17", value: 25, combined_oi: 100000, futures_only_oi: 75000,
+      change: 2, previous_as_of: "2026-11-10", reference: {window: 52, count: 51, percentile: 90, high: 123456.78}}};
+  const bundle = {dashboard: {meta: {}}, analysis: {}, investment_facts: facts, research_review: {status: "collecting", records: []}, daily_brief: digest};
   context.fetch = async () => ({ok: true, json: async () => bundle});
   const loaded = await context.loadJson("/output/latest/dashboard_data.json");
   assert.equal(loaded, bundle.dashboard);
   assert.equal(context.window.INVESTMENT_FACTS, facts);
   assert.equal(context.window.RESEARCH_REVIEW, bundle.research_review);
+  context.renderOptions();
+  assert.match(panel.textContent, /-2 个波动率点.*下降 1.25 个波动率点.*VIX 为 18%.*20%.*此前 252 期.*不含本期.*75%.*9.6个波动率点/);
+  assert.match(panel.textContent, /未平仓量占比.*25%.*上升 2 个百分点.*100,000 手期货等值.*75,000 手.*51 期.*尚未满 52/);
+  assert.doesNotMatch(panel.textContent, /123,456.78/);
+  const share = facts.options.open_interest_share;
+  share.reference = {window: 52, count: 52, percentile: 0, high: 32.1, start: "2025-11-12", end: "2026-11-10"};
+  context.renderOptions();
+  assert.match(panel.textContent, /此前 52 期.*0% 的读数不高于本期.*最高为 32.1%/);
+  share.reference.end = share.as_of;
+  context.renderOptions();
+  assert.doesNotMatch(panel.textContent, /32.1%/);
+  context.renderDailyBrief(archived);
+  assert.match(roots["daily-brief"].textContent, /拍卖延期.*比上次平稳.*利差从1基点升至3基点.*BTC.*美元融资成本上升.*看下次回购利率/);
+  assert(!allNodes(roots["daily-brief"]).some(node => node.tagName === "img"));
+  assert(roots["daily-brief"].textContent.includes(malicious));
+  context.window.__publishedBundle = undefined;
+  context.window.DASHBOARD_DATA = {source: "embedded"};
+  context.fetch = async () => ({ok: false, status: 503});
+  await assert.rejects(context.loadJson("/output/latest/dashboard_data.json"), /503/);
+  context.window.STANDALONE_REPORT = true;
+  assert.equal(await context.loadJson("/output/latest/dashboard_data.json"), context.window.DASHBOARD_DATA);
   console.log("PASS: research UI legacy compatibility, source-text safety, catalog/comparison references, rate units, calendar coverage, cached/stale status, review context and bundle loading");
 }
 

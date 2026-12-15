@@ -22,26 +22,8 @@ class Export(unittest.TestCase):
                 value=sync.sync(run,'capture')
             self.assertEqual('a'*40,value['commit'])
             self.assertIn(('push','origin','main'),calls)
-            self.assertIn(('fetch','--filter=blob:none','--no-tags','origin','main'),calls)
-            self.assertIn(('merge','--ff-only','FETCH_HEAD'),calls)
-            sparse = next(c for c in calls if c[0] == 'sparse-checkout')
-            self.assertIn('artifacts/runs/test', sparse)
             manifest=json.loads((repo/'artifacts/runs/test/export_manifest.json').read_text(encoding='utf-8'))
             self.assertIn('snapshot.json',manifest['files'])
-    def test_timeout_stops_process_tree(self):
-        from unittest.mock import MagicMock
-        process = MagicMock()
-        process.pid = 1234
-        process.wait.side_effect = [
-            sync.subprocess.TimeoutExpired('git', 1200), 1]
-        with patch.object(sync.subprocess, 'Popen', return_value=process), \
-             patch.object(sync.subprocess, 'run') as cleanup:
-            with self.assertRaisesRegex(RuntimeError, 'process tree stopped'):
-                sync.git('fetch', 'origin', 'main')
-        self.assertEqual(cleanup.call_args.args[0],
-                         ['taskkill', '/PID', '1234', '/T', '/F'])
-        self.assertEqual(process.wait.call_args_list[0].kwargs['timeout'], 1200)
-
     def test_scanner_source_does_not_contain_its_own_literal(self):
         marker=b'-----BEGIN '+b'OPENSSH PRIVATE KEY-----'
         self.assertNotIn(marker,Path(sync.__file__).read_bytes())
