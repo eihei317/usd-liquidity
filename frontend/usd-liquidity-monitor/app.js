@@ -440,7 +440,13 @@ function appendCDSCoverage(root, audit) {
   const gaps = Object.entries(audit.file_gaps);
   detail.appendChild(el("summary", "", "企业 CDS · " + audit.files_ok + " 份日文件，" + gaps.length + " 份缺失或抓取异常"));
   detail.appendChild(el("p", "options-meta", audit.start + " 至 " + audit.through +
-    "。此前历史未核实。按 UTC 成交日期统计，排除组合、预付费、单位异常及撤回或更正的原记录。无合格成交的工作日含休市日，均保留为空。"));
+    "。此前历史未核实。只统计 UTC 当日成交并披露的样本，排除组合、预付费、单位异常及撤回或更正的原记录。无合格成交的工作日含休市日，均保留为空。"));
+  if (audit.late_disclosures?.length) {
+    const late = el("details", "options-audit");
+    late.appendChild(el("summary", "", "迟报记录 " + audit.late_disclosures.length + " 条，仅供核查"));
+    late.appendChild(el("p", "options-meta", audit.late_disclosures.map(x => x.ticker + " " + x.executed + " 成交，" + x.reported + " 披露").join("、")));
+    detail.appendChild(late);
+  }
   if (gaps.length) detail.appendChild(el("p", "options-meta", gaps.map(([d, s]) => d + " " + s).join("、")));
   for (const [ticker, days] of Object.entries(audit.no_observation)) {
     const more = el("details", "options-audit");

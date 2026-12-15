@@ -196,9 +196,13 @@ def capture_reports(stamp, existing, *, fetch, full=False):
 def histories(reports):
     """Replay corrections across files before grouping trades by execution date (UTC)."""
     removed, trades = set(), {}
-    for report in reports.values():
+    for report_day, report in reports.items():
         removed.update(report.get("withdrawn", []))
         for trade in report.get("trades", []):
+            # Late batch reports can repeat old transactions under new IDs. Their raw rows
+            # stay in the capture, outside the series of trades disclosed on execution day.
+            if trade["execution"][:10] != report_day:
+                continue
             key = trade["id"]
             if key in trades and trades[key] != trade:
                 removed.add(key)
@@ -278,6 +282,9 @@ def attach_cds(package, capture, db, previous_package=None):
     details = {"start": START.isoformat(), "through": cutoff.isoformat(), "target": session.isoformat(),
                "files_ok": len(reports) - len(failures), "file_gaps": failures,
                "excluded": dict(counts), "retired": retired, "no_observation": {}}
+    details["late_disclosures"] = [{"ticker": t["ticker"], "executed": t["execution"][:10], "reported": d}
+                                   for d, report in reports.items() for t in report.get("trades", [])
+                                   if t["execution"][:10] != d]
     days = sorted(k for k in reports if date.fromisoformat(k).weekday() < 5 and k not in failures)
     audit, readings, usable, charts = [], {}, {}, []
     for ticker, points in series.items():

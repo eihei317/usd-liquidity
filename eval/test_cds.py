@@ -61,10 +61,12 @@ class TestCDS(unittest.TestCase):
         r = report(trade("a", "2026-12-11"), trade("b"), trade("b"), trade("c"))
         for action in ("EROR", "CORR"):
             amendment = {"Action type": action, "Original Dissemination Identifier": "c"}
-            series, retired = cds.histories({"first": r, "later": report(amendment)})
+            series, retired = cds.histories({"2026-12-14": r, "2026-12-15": report(amendment)})
             self.assertEqual(retired, 1)
             self.assertEqual([(p["date"], p["count"]) for p in series["AMZN"]],
-                             [("2026-12-11", 1), ("2026-12-14", 1)])
+                             [("2026-12-14", 1)])
+            _, details, _, _ = attach(package(), {"2026-12-14": r})
+            self.assertEqual(details["late_disclosures"][0]["executed"], "2026-12-11")
 
     def test_single_is_level_only_and_failed_reports_are_display_only(self):
         r = report(trade())
