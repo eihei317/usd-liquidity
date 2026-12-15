@@ -559,7 +559,7 @@ def fetch_tbill_auction_metrics(lookback_days: int) -> List[Metric]:
     url = "https://www.treasurydirect.gov/TA_WS/securities/search?format=json"
     category = "国债/抵押品"
     try:
-        payload = http_get_json(url)
+        payload = http_get_json(url, timeout=30, retries=2)
         if not isinstance(payload, list) and not (isinstance(payload, dict) and isinstance(payload.get("data"), list)):
             raise ValueError("Unrecognized auction response schema")
         records = payload if isinstance(payload, list) else payload["data"]
