@@ -1,0 +1,623 @@
+{
+  "meta": {
+    "generated_at_bjt": "2026-12-16 14:29:07 UTC+08:00",
+    "data_as_of": "2026-12-16",
+    "model": "gpt-6.1-sol",
+    "input_freshness_note": "快照日期为2026-12-16；政策锚截至当日，国债与逆回购截至12月15日，融资、信用及财政现金截至12月14日，美元指数截至12月11日，准备金与SOMA截至12月9日，日元仓位截至12月8日，金融条件截至12月4日，交割失败截至12月2日，商业票据截至11月24日且已陈旧。仅使用canonical来源。BTC前后快照的同日历史值与本期前值不一致，价格比较需区分修订；部分采集时间晚于标示生成时间，不能认定严格时点冻结。缺少发行到期净额、直接政策预期及跨币种融资价格。",
+    "status": "published"
+  },
+  "stance": {
+    "label": "中性偏紧",
+    "confidence": "中等",
+    "score_text": "信用和风险偏好持续走弱、财政现金最新回升与薄弱现金缓冲使偏紧力量占优；银行融资仍贴近政策锚下方，准备金周度回升和国债折现率回落限制紧张程度。",
+    "one_liner": "用国债抵押借钱略贵，企业融资要求的风险补偿继续上升。但银行隔夜拆借持平，回购利率仍低于政策锚，尚无全面美元融资紧张的确认。"
+  },
+  "axis_assessment": {
+    "funding_price": {
+      "label": "中性",
+      "summary": "回购价格与交易量同升，相对准备金利率的折价收窄，假设成本优势减弱；银行无抵押隔夜价格持平，常备回购使用归零。多期回购绝对利率上涨主要与政策锚调整一致，同日匹配利差并未持续扩大。",
+      "confidence": "中等",
+      "coverage_limits": "核心交易截至12月14日；价格乘交易量仅是假设成本估计，不是实际总融资支出。",
+      "fact_ids": [
+        "metric:SOFR",
+        "metric:SOFR_VOLUME",
+        "derived:SOFR_ANCHOR",
+        "derived:SOFR_VOLUME_IMPACT",
+        "metric:EFFR",
+        "metric:OBFR",
+        "metric:TGCR",
+        "metric:BGCR",
+        "metric:SRP_ACCEPTED",
+        "trend:SOFR_IORB:20obs",
+        "trend:IORB:20obs"
+      ]
+    },
+    "liquidity_buffer": {
+      "label": "偏紧",
+      "summary": "财政现金最新回升意味着短期吸收现金，但此前数周累计下降仍提供反向支持。逆回购最新流量小幅回流联储，存量可释放缓冲极薄；准备金最新周度回升，SOMA持仓增加不支持将当前背景机械描述为持续缩表。",
+      "confidence": "中等",
+      "coverage_limits": "准备金日期早于财政现金，不能进行同期会计归因；准备金绝对规模不能单独判定充裕阈值。",
+      "fact_ids": [
+        "metric:TGA",
+        "trend:TGA:20obs",
+        "derived:RRP_FLOW",
+        "derived:RRP_BUFFER",
+        "metric:WRESBAL",
+        "trend:WRESBAL:5obs",
+        "metric:SOMA"
+      ]
+    },
+    "treasury_pricing": {
+      "label": "偏松",
+      "summary": "一年期仍提供较强现金替代收益但最新回落；三年期中段利率、五年期和七年期名义折现率同步下降。最新短债拍卖有需求覆盖，预计算吸收压力未提示严重障碍；公告结算只能作为条件输入。",
+      "confidence": "中等",
+      "coverage_limits": "不同期限拍卖组合不可直接环比，缺少拍卖尾差、到期额与净筹资；降息或增长驱动尚不能确定。",
+      "fact_ids": [
+        "metric:DGS1",
+        "metric:DGS3",
+        "metric:DGS5",
+        "metric:DGS7",
+        "metric:DFII5",
+        "metric:DFII7",
+        "derived:UST_5Y_BREAKEVEN",
+        "derived:UST_7Y_BREAKEVEN",
+        "metric:TBILL_AUCTION_SIZE",
+        "metric:TBILL_AUCTION_BTC",
+        "derived:TBILL_AUCTION_STRESS",
+        "calendar:7d"
+      ]
+    },
+    "cross_market_transmission": {
+      "label": "偏紧",
+      "summary": "投资级和高收益债风险补偿在多个窗口扩大，股票隐含波动上升与股指回落相互印证。美元多期走强仅提供离岸压力代理；日元贬值和较低历史实现波动暂未确认日元融资回补冲击。",
+      "confidence": "中等",
+      "coverage_limits": "美元指数滞后、缺少直接跨币种融资利差；金融条件周报仍偏松但日期较旧，不能覆盖最新市场变化。",
+      "fact_ids": [
+        "trend:BAMLC0A0CM:20obs",
+        "trend:BAMLH0A0HYM2:20obs",
+        "metric:VIXCLS",
+        "market:SP500:20obs",
+        "trend:DTWEXBGS:20obs",
+        "metric:NFCI",
+        "jpy:USDJPY",
+        "jpy:USDJPY_VOL20",
+        "jpy:CFTC_DECOMPOSITION"
+      ]
+    }
+  },
+  "horizon_assessment": {
+    "immediate": {
+      "label": "中性",
+      "window": "1—3个交易日",
+      "summary": "财政现金回升和逆回购微量增加偏向吸收现金，但银行利率稳定、回购仍在政策锚下方，尚不足以确认即时融资短缺。",
+      "confidence": "中等",
+      "coverage_limits": "最新现金与交易日期错开，无法确认快照当日状况。",
+      "fact_ids": [
+        "derived:TGA_FLOW",
+        "derived:RRP_FLOW",
+        "metric:EFFR",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME"
+      ]
+    },
+    "tactical": {
+      "label": "偏紧",
+      "window": "1—4周",
+      "summary": "多期信用利差扩大和风险偏好恶化可能持续压制风险承接；财政现金累计释放及实际折现率回落尚未带来行情改善。",
+      "confidence": "中等",
+      "coverage_limits": "趋势仅支持条件性延续，不能把最新财政现金回升外推为持续补库。",
+      "fact_ids": [
+        "trend:BAMLH0A0HYM2:20obs",
+        "trend:BAMLC0A0CM:20obs",
+        "trend:TGA:20obs",
+        "trend:DFII5:20obs",
+        "trend:DFII7:20obs",
+        "market:SP500:20obs"
+      ]
+    },
+    "structural": {
+      "label": "偏紧",
+      "window": "1—3个月",
+      "summary": "逆回购缓冲极薄，使新增现金吸收更依赖准备金和私人资产负债表承接；近期准备金恢复与仍偏松的广义金融条件提供缓冲，不能断言结构性短缺已经发生。",
+      "confidence": "低",
+      "coverage_limits": "缺少准备金分布、银行承接能力及完整季度净发行；五个准备金观测间隔对应五周，并非五日。",
+      "fact_ids": [
+        "derived:RRP_BUFFER",
+        "trend:WRESBAL:5obs",
+        "metric:NFCI",
+        "trend:SOMA:5obs",
+        "calendar:84d"
+      ]
+    }
+  },
+  "key_takeaways": [
+    {
+      "claim_type": "observed",
+      "dedupe_key": "repo_price_volume",
+      "fact_ids": [
+        "comparison:SOFR",
+        "comparison:SOFR_VOLUME",
+        "comparison:EFFR",
+        "derived:SOFR_ANCHOR",
+        "derived:SOFR_VOLUME_IMPACT"
+      ],
+      "title": "回购略贵，银行拆借未跟涨",
+      "text": "新增回购读数显示价格和成交规模同时上升，相对政策锚的折价收窄；银行隔夜拆借新增观测持平，压力尚未扩散。",
+      "evidence": [
+        "2026-12-11 至 2026-12-14，担保隔夜融资利率（较2026-12-15报告）从4.13%变为4.14%，增加1基点。",
+        "2026-12-11 至 2026-12-14，SOFR交易量（较2026-12-15报告）从32,220亿美元变为32,700亿美元，增加480亿美元。",
+        "2026-12-11 至 2026-12-14，有效联邦基金利率（较2026-12-15报告）维持在4.14%。",
+        "2026-12-11 至 2026-12-14，担保隔夜融资利率与准备金利率之差从-2基点变为-1基点，增加1基点。",
+        "2026-12-11 至 2026-12-14，SOFR价格×交易量影响从-1.79百万美元/日变为-0.91百万美元/日，增加0.88百万美元/日。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "comparison:SOFR"
+        },
+        {
+          "fact_id": "comparison:SOFR_VOLUME"
+        },
+        {
+          "fact_id": "comparison:EFFR"
+        },
+        {
+          "fact_id": "derived:SOFR_ANCHOR"
+        },
+        {
+          "fact_id": "derived:SOFR_VOLUME_IMPACT"
+        }
+      ],
+      "related_indicators": [
+        "SOFR",
+        "SOFR_VOLUME",
+        "EFFR",
+        "IORB"
+      ]
+    },
+    {
+      "claim_type": "observed",
+      "dedupe_key": "cash_reversal",
+      "fact_ids": [
+        "comparison:TGA",
+        "trend:TGA:20obs",
+        "comparison:WRESBAL",
+        "metric:WRESBAL"
+      ],
+      "title": "财政现金回升，但未逆转多周释放",
+      "text": "最新财政账户增加，短期方向转向吸收现金；多周累计仍下降。准备金周度回升是已知背景，本次快照没有新增准备金观测。",
+      "evidence": [
+        "2026-12-11 至 2026-12-14，财政部一般账户（较2026-12-15报告）从8,114.39亿美元变为8,477.73亿美元，增加363.34亿美元。",
+        "2026-11-13 至 2026-12-14，财政部一般账户（20个有效日频观测间隔）从9,246.18亿美元变为8,477.73亿美元，减少768.45亿美元。",
+        "银行准备金余额沿用2026-12-09的观测值29,922.95亿美元，与上次报告（2026-12-15）相同。",
+        "2026-12-02 至 2026-12-09，银行准备金余额从29,054.22亿美元变为29,922.95亿美元，增加868.73亿美元。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "comparison:TGA"
+        },
+        {
+          "fact_id": "trend:TGA:20obs"
+        },
+        {
+          "fact_id": "comparison:WRESBAL"
+        },
+        {
+          "fact_id": "metric:WRESBAL"
+        }
+      ],
+      "related_indicators": [
+        "TGA",
+        "WRESBAL"
+      ]
+    },
+    {
+      "claim_type": "observed",
+      "dedupe_key": "credit_risk_repricing",
+      "fact_ids": [
+        "comparison:BAMLC0A0CM",
+        "comparison:BAMLH0A0HYM2",
+        "trend:BAMLH0A0HYM2:20obs",
+        "comparison:VIXCLS"
+      ],
+      "title": "企业信用与股票风险补偿继续走高",
+      "text": "新增投资级和高收益债利差继续扩大，高收益债多期走弱得到延续；股票隐含波动同步上升，风险承接环境没有随国债利率下降而改善。",
+      "evidence": [
+        "2026-12-11 至 2026-12-14，投资级公司债期权调整利差（较2026-12-15报告）从0.99%变为1.01%，增加2基点。",
+        "2026-12-11 至 2026-12-14，高收益债期权调整利差（较2026-12-15报告）从3.8%变为3.85%，增加5基点。",
+        "2026-11-16 至 2026-12-14，高收益债期权调整利差（20个有效日频观测间隔）从3.34%变为3.85%，增加51基点。",
+        "2026-12-11 至 2026-12-14，标普500隐含波动率指数（较2026-12-15报告）从23.25点变为24.61点，增加1.36点。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "comparison:BAMLC0A0CM"
+        },
+        {
+          "fact_id": "comparison:BAMLH0A0HYM2"
+        },
+        {
+          "fact_id": "trend:BAMLH0A0HYM2:20obs"
+        },
+        {
+          "fact_id": "comparison:VIXCLS"
+        }
+      ],
+      "related_indicators": [
+        "BAMLC0A0CM",
+        "BAMLH0A0HYM2",
+        "VIXCLS"
+      ]
+    },
+    {
+      "claim_type": "observed",
+      "dedupe_key": "belly_decomposition",
+      "fact_ids": [
+        "metric:DGS1",
+        "metric:DGS3",
+        "metric:DGS5",
+        "metric:DGS7",
+        "metric:DFII5",
+        "metric:DFII7",
+        "derived:UST_5Y_BREAKEVEN",
+        "derived:UST_7Y_BREAKEVEN"
+      ],
+      "title": "名义利率回落，最新真实折现率未降",
+      "text": "一年、三年、五年和七年期名义收益率最新均下降；五年和七年实际收益率持平，同期限通胀补偿下降，意味着最新名义回落并非真实折现率继续改善。",
+      "evidence": [
+        "2026-12-14 至 2026-12-15，1年期美国国债收益率从4.69%变为4.67%，减少2基点。",
+        "2026-12-14 至 2026-12-15，3年期美国国债收益率从4.7%变为4.66%，减少4基点。",
+        "2026-12-14 至 2026-12-15，5年期美国国债收益率从4.7%变为4.66%，减少4基点。",
+        "2026-12-14 至 2026-12-15，7年期美国国债收益率从4.76%变为4.73%，减少3基点。",
+        "2026-12-14 至 2026-12-15，5年期TIPS实际收益率维持在2.63%。",
+        "2026-12-14 至 2026-12-15，7年期TIPS实际收益率维持在2.69%。",
+        "2026-12-14 至 2026-12-15，5Y通胀补偿从2.07%变为2.03%，减少4基点。",
+        "2026-12-14 至 2026-12-15，7Y通胀补偿从2.07%变为2.04%，减少3基点。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "metric:DGS1"
+        },
+        {
+          "fact_id": "metric:DGS3"
+        },
+        {
+          "fact_id": "metric:DGS5"
+        },
+        {
+          "fact_id": "metric:DGS7"
+        },
+        {
+          "fact_id": "metric:DFII5"
+        },
+        {
+          "fact_id": "metric:DFII7"
+        },
+        {
+          "fact_id": "derived:UST_5Y_BREAKEVEN"
+        },
+        {
+          "fact_id": "derived:UST_7Y_BREAKEVEN"
+        }
+      ],
+      "related_indicators": [
+        "DGS1",
+        "DGS3",
+        "DGS5",
+        "DGS7",
+        "DFII5",
+        "DFII7"
+      ]
+    },
+    {
+      "claim_type": "observed",
+      "dedupe_key": "bill_absorption",
+      "fact_ids": [
+        "metric:TBILL_AUCTION_SIZE",
+        "metric:TBILL_AUCTION_BTC",
+        "derived:TBILL_AUCTION_STRESS"
+      ],
+      "title": "最新短债拍卖未显示严重吸收障碍",
+      "text": "最新六周期短债的规模、投标覆盖和预计算压力共同提供承接参考；上一拍卖日的期限组成不同，不能据指标环比宣称需求趋势改善。",
+      "evidence": [
+        "2026-12-14 至 2026-12-15，短期国债拍卖规模从1,770亿美元变为900亿美元，减少870亿美元。",
+        "2026-12-14 至 2026-12-15，短期国债拍卖投标覆盖倍数从2.74倍变为2.88倍，增加0.14倍。",
+        "2026-12-14 至 2026-12-15，短债拍卖吸收压力评分从40点变为20点，减少20点。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "metric:TBILL_AUCTION_SIZE"
+        },
+        {
+          "fact_id": "metric:TBILL_AUCTION_BTC"
+        },
+        {
+          "fact_id": "derived:TBILL_AUCTION_STRESS"
+        }
+      ],
+      "related_indicators": [
+        "TBILL_AUCTION_SIZE",
+        "TBILL_AUCTION_BTC"
+      ]
+    }
+  ],
+  "risk_flags": [
+    {
+      "priority": "P1",
+      "severity": "medium",
+      "type": "market",
+      "claim_type": "inference",
+      "dedupe_key": "thin_rrp",
+      "fact_ids": [
+        "derived:RRP_BUFFER",
+        "derived:RRP_FLOW"
+      ],
+      "title": "现金缓冲薄弱",
+      "text": "逆回购最新小幅增加并未恢复有意义的缓冲空间；后续财政吸收现金时，可由该渠道释放的资金有限。这是脆弱性，尚非融资危机。",
+      "evidence": [
+        "2026-12-14 至 2026-12-15，隔夜逆回购存量缓冲垫从3.29亿美元变为3.32亿美元，增加0.03亿美元。",
+        "2026-12-15，隔夜逆回购边际流量为0.03亿美元。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "derived:RRP_BUFFER"
+        },
+        {
+          "fact_id": "derived:RRP_FLOW"
+        }
+      ],
+      "related_indicators": [
+        "RRPONTSYD"
+      ]
+    },
+    {
+      "priority": "P1",
+      "severity": "medium",
+      "type": "market",
+      "claim_type": "scenario",
+      "dedupe_key": "settlement_conditional",
+      "fact_ids": [
+        "calendar:7d",
+        "metric:TGA",
+        "metric:WRESBAL",
+        "metric:SOFR_VOLUME",
+        "derived:SOFR_ANCHOR"
+      ],
+      "condition": "12月17日及12月22日结算后，财政现金持续增加、准备金下降且回购相对政策锚转贵。",
+      "title": "结算可能放大现金吸收",
+      "text": "已捕获结算公告只是已知毛额下限。只有净现金吸收和融资价格共同确认，才能判断供给正在挤压美元资金。",
+      "evidence": [
+        "截至2026-12-16，2026-12-16 至 2026-12-22 结算的已公告发行有6笔，已知发行毛额合计5,370亿美元，净筹资额未知。",
+        "2026-12-11 至 2026-12-14，财政部一般账户从8,114.39亿美元变为8,477.73亿美元，增加363.34亿美元。",
+        "2026-12-02 至 2026-12-09，银行准备金余额从29,054.22亿美元变为29,922.95亿美元，增加868.73亿美元。",
+        "2026-12-11 至 2026-12-14，担保隔夜融资利率与准备金利率之差从-2基点变为-1基点，增加1基点。",
+        "2026-12-11 至 2026-12-14，SOFR交易量从32,220亿美元变为32,700亿美元，增加480亿美元。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "calendar:7d"
+        },
+        {
+          "fact_id": "metric:TGA"
+        },
+        {
+          "fact_id": "metric:WRESBAL"
+        },
+        {
+          "fact_id": "derived:SOFR_ANCHOR"
+        },
+        {
+          "fact_id": "metric:SOFR_VOLUME"
+        }
+      ],
+      "related_indicators": [
+        "TGA",
+        "WRESBAL",
+        "SOFR"
+      ]
+    },
+    {
+      "priority": "P2",
+      "severity": "medium",
+      "type": "data",
+      "claim_type": "observed",
+      "dedupe_key": "snapshot_integrity",
+      "fact_ids": [
+        "comparison:CBBTCUSD",
+        "market:CBBTCUSD:level",
+        "option:SP500_FUTURES:option_oi_share",
+        "coverage:historical_vintages"
+      ],
+      "title": "版本与采集时点限制比较",
+      "text": "BTC上份快照保存的同日值与本期历史前值不同，跨快照下跌和本期单日上涨可同时出现，应保留修订可能。期权及行情采集时间晚于包生成时间，严格时点一致性未获确认。",
+      "evidence": [
+        "2026-12-14 至 2026-12-15，比特币美元价格（较2026-12-15报告）从45,515.04美元变为44,470.97美元，减少1,044.07美元。",
+        "2026-12-14 至 2026-12-15，比特币美元价格从44,237.8美元变为44,470.97美元，增加233.17美元。",
+        "2026-12-08，期权占标普500期货市场总未平仓量的比例（期货等值）为32.2%（CFTC 合并报表总持仓3,237,904手期货等值，仅期货报表总持仓2,195,333手），较2026-12-01的读数增加0.1个百分点。从2025-12-09至2026-12-01的前52期观测（不含本期）中，76.92%的读数不高于本期，窗口内最高为35.05%。",
+        "本次保存可见数据快照；回抓历史不等于当时可见版本，不能据此宣称无前视预测能力。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "comparison:CBBTCUSD"
+        },
+        {
+          "fact_id": "market:CBBTCUSD:level"
+        },
+        {
+          "fact_id": "option:SP500_FUTURES:option_oi_share"
+        },
+        {
+          "fact_id": "coverage:historical_vintages"
+        }
+      ],
+      "related_indicators": [
+        "CBBTCUSD",
+        "option_oi_share"
+      ]
+    },
+    {
+      "priority": "P2",
+      "severity": "medium",
+      "type": "data",
+      "claim_type": "observed",
+      "dedupe_key": "transmission_coverage",
+      "fact_ids": [
+        "quality:stale_metric:DCPN3M",
+        "metric:DTWEXBGS",
+        "metric:REPO_FAILS_UST",
+        "metric:NFCI"
+      ],
+      "title": "部分传导证据滞后",
+      "text": "商业票据已陈旧，美元指数、交割失败和广义金融条件也未覆盖最新交易日；它们不能作为当天压力扩散或消退的直接确认。",
+      "evidence": [
+        "90天AA非金融商业票据利率。最近观测日为2026-11-24。canonical 指标已陈旧，只能作为背景或数据风险。",
+        "2026-12-10 至 2026-12-11，广义美元指数从125.2点变为125.16点，减少0.04点。",
+        "2026-11-25 至 2026-12-02，美国国债回购交割失败从790.92亿美元变为989.32亿美元，增加198.4亿美元。",
+        "2026-11-27 至 2026-12-04，芝加哥联储全国金融条件指数从-0.42点变为-0.42点，增加0.001点。"
+      ],
+      "evidence_refs": [
+        {
+          "fact_id": "quality:stale_metric:DCPN3M"
+        },
+        {
+          "fact_id": "metric:DTWEXBGS"
+        },
+        {
+          "fact_id": "metric:REPO_FAILS_UST"
+        },
+        {
+          "fact_id": "metric:NFCI"
+        }
+      ],
+      "related_indicators": [
+        "DCPN3M",
+        "DTWEXBGS",
+        "REPO_FAILS_UST",
+        "NFCI"
+      ]
+    }
+  ],
+  "narrative_blocks": {
+    "treasury_yields": {
+      "label": "偏松",
+      "one_liner": "近期国债定价减轻折现压力，但近端现金收益仍有吸引力。",
+      "analysis": "一年期水平仍对风险资产形成现金分流，最新及短窗口回落，而月度仍上行；三年期水平与五年期接近，最新及月度下降，显示中段重新定价较明显。五年、七年名义水平仍意味着较高融资门槛，但短期和月度下降；同期限实际利率多期也回落，支持部分真实折现压力减轻。三年至五年斜率持平，五年至七年斜率略增。通胀补偿还包含风险溢价和TIPS流动性影响。FRBSF模型截至12月14日显示两年预期短率下降、期限溢价略升，十年两项分量均降，只能作为此前行情的候选解释，不能解释12月15日的唯一原因。十年名义与实际收益率仅提供长期背景。"
+    },
+    "jpy_carry": {
+      "label": "中性",
+      "one_liner": "利差和汇率暂支持持有环境，仓位没有确认新增日元空头杠杆。",
+      "analysis": "日本隔夜融资成本持平，与同日美元隔夜融资相比仍低；已配对的美日长期利差扩大，但观测更早，不能拼接最新日本债券补丁计算当日利差。美元兑日元走高、历史实现波动多期下降暂不符合快速日元升值触发的平仓链条。12月1日至12月8日非商业多空仓位均减少，多头减得更多，空头占比上升不能称为空头增仓。未平仓量处于历史较高位置只说明参与规模；信用和股票风险偏好恶化增加反转敏感度，尚未确认由日元融资回补引发。日本债券混合来源和部分陈旧配对降低把握。"
+    }
+  },
+  "investment_assessment": {
+    "summary": "中期最重要的是准备金恢复和此前财政现金释放能否持续抵消现金缓冲不足。当前银行融资尚稳、实际折现率多期回落提供支持，但信用补偿扩大和风险偏好恶化使风险资产持有环境仍受约束；仅从流动性不能推导收益方向。",
+    "change_summary": "较上份快照，新增回购利率与成交量同升，银行隔夜利率新增观测持平；财政现金新增回升。变化增强短期警惕，但尚不足以确认全面融资紧张。",
+    "equities": {
+      "liquidity_bias": "分化",
+      "confidence": "中等",
+      "horizon": "2—12周",
+      "summary": "真实折现率多期回落有利于估值，但信用与风险偏好走弱压制持有环境，融资敏感企业承压更明显。",
+      "transmission": "较低实际国债收益率降低未来现金流折现负担；企业风险补偿增加则可能抵消无风险利率下降带来的融资改善。",
+      "confirmation": "标普与纳斯达克综合指数多期下跌，尚未确认折现率改善转化为股票支持；VIX上升提示隐含波动定价变贵。CME期权占比本次无更新，周度Delta折算占比仅描述持仓构成；交易商净方向更负不能证明Gamma挤压或实际卖出对冲。",
+      "invalidation": "若信用利差持续收窄、准备金继续恢复且股指止跌，判断可转支持；若实际利率反弹并伴银行融资偏离政策锚，则转向更广泛压制。",
+      "coverage_limits": "缺少增长和盈利修正，无法区分利率下降对估值的帮助与增长担忧。",
+      "fact_ids": [
+        "trend:DFII5:20obs",
+        "trend:DFII7:20obs",
+        "trend:BAMLH0A0HYM2:20obs",
+        "market:SP500:level",
+        "market:SP500:20obs",
+        "market:NASDAQCOM:20obs",
+        "metric:VIXCLS",
+        "comparison:option_oi_share",
+        "option:SP500_FUTURES:option_oi_share",
+        "option:SP500_FUTURES:dealer_option_delta",
+        "coverage:growth_earnings"
+      ]
+    },
+    "bitcoin": {
+      "liquidity_bias": "压制",
+      "confidence": "低",
+      "horizon": "2—12周",
+      "summary": "美元多期走强和风险承接减弱仍不利于比特币持有，尚缺持续现金改善的确认。",
+      "transmission": "美元现金回报与避险需求可能限制高波动资产配置；准备金持续恢复和融资稳定则可能缓和这一约束。",
+      "confirmation": "现货多期下跌与偏弱环境一致，最新单日反弹不足以确认趋势改善；跨快照比较又受同日历史值差异影响。价格本身不能确认申赎流入或去杠杆完成。",
+      "invalidation": "若美元多期走弱、信用利差回落且准备金持续改善，压制判断减弱；若现金吸收伴回购异常扩大则强化。",
+      "coverage_limits": "缺少现货申赎与合约杠杆，无法确认资金入场、强平或去杠杆程度。",
+      "fact_ids": [
+        "trend:DTWEXBGS:20obs",
+        "trend:BAMLH0A0HYM2:20obs",
+        "trend:WRESBAL:5obs",
+        "market:CBBTCUSD:level",
+        "market:CBBTCUSD:20obs",
+        "market:CBBTCUSD:60obs",
+        "comparison:CBBTCUSD",
+        "coverage:btc_flows_leverage"
+      ]
+    },
+    "expectations": {
+      "status": "部分覆盖",
+      "summary": "仅覆盖名义国债反应及FRBSF预期短率、期限风险补偿模型。缺少直接期货和调查，政策路径已计价程度未知；模型不能替代交易共识。",
+      "fact_ids": [
+        "coverage:direct_expectations",
+        "metric:FRBSF_EXPECTED_SHORT_2Y",
+        "metric:FRBSF_TERM_PREMIUM_2Y",
+        "metric:FRBSF_EXPECTED_SHORT_10Y",
+        "metric:FRBSF_TERM_PREMIUM_10Y"
+      ]
+    },
+    "scenarios": {
+      "base": {
+        "path": "若银行与回购保持政策锚附近、信用未改善，则美股延续估值支持与风险补偿压制并存，BTC环境仍偏弱。",
+        "trigger": "后续融资读数稳定，准备金没有持续下降，信用利差维持偏宽。",
+        "invalidation": "融资异常与信用同步恶化，或准备金、信用连续改善。",
+        "fact_ids": [
+          "metric:EFFR",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:WRESBAL",
+          "trend:BAMLH0A0HYM2:20obs"
+        ]
+      },
+      "upside": {
+        "path": "若现金继续释放且信用改善，折现率下降更可能转化为两类风险资产的流动性支持。",
+        "trigger": "财政账户重新下降、准备金连续回升，投资级和高收益债利差共同收窄。",
+        "invalidation": "现金释放停止，或回购相对政策锚持续转贵。",
+        "fact_ids": [
+          "trend:TGA:20obs",
+          "trend:WRESBAL:5obs",
+          "metric:BAMLC0A0CM",
+          "metric:BAMLH0A0HYM2",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME"
+        ]
+      },
+      "downside": {
+        "path": "若结算后的现金吸收进入融资价格并扩大信用压力，美股和BTC的流动性约束均增强。",
+        "trigger": "公告结算后财政现金持续上升、准备金下降，回购超过同日政策锚并获银行利率或信用走弱确认。",
+        "invalidation": "结算后融资利差稳定、准备金恢复且信用收窄。",
+        "fact_ids": [
+          "calendar:7d",
+          "derived:RRP_BUFFER",
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:EFFR",
+          "metric:BAMLH0A0HYM2"
+        ]
+      }
+    },
+    "next_checks": [
+      "下次先看同日SOFR减IORB及成交量；若利差持续转正并扩大，且银行隔夜利率跟升，应把当前判断调紧。",
+      "跟踪财政账户与下一期准备金，检验最新现金回升是否延续，避免跨日期直接归因。",
+      "在12月17日和12月22日结算后核对到期与净筹资，再看现金及融资确认。",
+      "观察投资级、高收益债利差是否共同收窄，以及五年、七年实际利率能否继续回落。",
+      "核对BTC同日历史值修订与快照采集时间，再评价价格确认；同步跟踪日元汇率与下一份多空仓位拆解。"
+    ],
+    "change_fact_ids": [
+      "comparison:SOFR",
+      "comparison:SOFR_VOLUME",
+      "comparison:EFFR",
+      "comparison:TGA"
+    ]
+  }
+}

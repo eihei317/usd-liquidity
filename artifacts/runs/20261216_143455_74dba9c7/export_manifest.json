@@ -1,0 +1,27 @@
+{
+  "run_id": "20261216_143455_74dba9c7",
+  "phase": "result",
+  "files": {
+    "analysis.json": "66f042a722c1f6e369c8b0c2ddd95c5ded6c59a55196e47f0c4720d00d74e800",
+    "brief.md": "642d4910dc9ad9f048906b619a0288ea552eca759553d4899a261077a0bf72f4",
+    "bundle.json": "29872ec7f5a91306979debc1324a46a8834221f1ab12df0cc3005f65f39a108f",
+    "cds_capture.json": "2fd9c75f15522ae76446c5b226fe6f8dfe836d178f979f5629e7c2c605aadf22",
+    "charts.json": "a5caae740c2817a6a543baebf6251e5f213e5aca712d0f41ce9316a020090a72",
+    "dashboard.html": "8e145b0fdb4eae9e3286fc2cd93a4d091d5024fa259236b1c13b8a443469b33e",
+    "dashboard_data.json": "eb751f82a0cc19fcb6ef837235c0311e4122499f684c94218469331ba751107e",
+    "fetch_timings.json": "213882aa7ce11e35073f0e881d3a8a8c444907bbe47d70113069d25091e98b61",
+    "history.sqlite.gz": "4db74abd65fb8502c901be989cba131bc44f8ed8eb93d8f612524ad080f85be8",
+    "history_coverage.json": "d0f7e22ec3c9c221a30760d672be7d088633bb73ff1045b5fe9db94445196e50",
+    "investment_market_context.json": "3309b0d83efce9a6b21f19835cccefb8fc87a7e6bd652b06ae3de0d311f6de96",
+    "jpy_carry_analysis.json": "5ee3d1c897f90ea6502f9c6c10db589a10b4a63e269154c7aa21d521ff341055",
+    "jpy_carry_history.json": "c7f806b050964e99fde66edf7bbaa58a6c4acca2debf29f6617f53516c9f8994",
+    "jpy_carry_model_input.json": "c348fa18bab99b3795128e285f20d672cbce66d579ef0ba1128d767f526bbf0f",
+    "manifest.json": "f7e48f84b90cbe09bf6c2ef37731a8beca85dece6ded62c303f7ec46666db4dc",
+    "model_input.json": "18855b839f4d594ea51002362d00464d6de1f70efeebe300a2fc40a786411c13",
+    "options_capture.json": "33c3fe9176397758afbc1aa752382518354b777674925fc5375b19fc962c6c46",
+    "research_record.json": "0cf5a278f046b64145faaddfd33871081ddaff8dc347e1a894a4083704502553",
+    "research_review.json": "967e05b18b67a2351a5f5229bb6a38dda155ab866cc952116fa7f33c78cb1868",
+    "snapshot.json": "a57b3c341dd68d953bde069e69976fa1c0258f7273dbe94e996d6f76a04bfcee"
+  },
+  "history_database_sha256": "e1a91438aa7e235ba06d3c0192a0cc867e20e1d1b03425f1648e49ef08949b78"
+}
