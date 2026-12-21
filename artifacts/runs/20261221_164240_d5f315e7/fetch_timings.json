@@ -1,0 +1,345 @@
+{
+  "requested_workers": 6,
+  "observed_concurrency": 6,
+  "jobs": [
+    {
+      "name": "SOFR",
+      "index": 0,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.771
+    },
+    {
+      "name": "SOFR_VOLUME",
+      "index": 1,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.773
+    },
+    {
+      "name": "TGCR",
+      "index": 2,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 3.127
+    },
+    {
+      "name": "BGCR",
+      "index": 3,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.919
+    },
+    {
+      "name": "EFFR",
+      "index": 4,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 3.096
+    },
+    {
+      "name": "OBFR",
+      "index": 5,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.864
+    },
+    {
+      "name": "TGA",
+      "index": 6,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 10.078
+    },
+    {
+      "name": "RRP",
+      "index": 7,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.699
+    },
+    {
+      "name": "Treasury_auctions",
+      "index": 8,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 8.477
+    },
+    {
+      "name": "SOMA",
+      "index": 9,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.093
+    },
+    {
+      "name": "OFR_repo_fails",
+      "index": 10,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.385
+    },
+    {
+      "name": "Tbill_auctions",
+      "index": 11,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 9.116
+    },
+    {
+      "name": "FRBSF_term_premium",
+      "index": 12,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.681
+    },
+    {
+      "name": "FRED_IORB",
+      "index": 13,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.361
+    },
+    {
+      "name": "FRED_WRESBAL",
+      "index": 14,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 3.631
+    },
+    {
+      "name": "FRED_DTWEXBGS",
+      "index": 15,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 3.65
+    },
+    {
+      "name": "FRED_DCPN3M",
+      "index": 16,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 4.35
+    },
+    {
+      "name": "FRED_DFEDTARU",
+      "index": 17,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 6.885
+    },
+    {
+      "name": "FRED_HY_OAS",
+      "index": 18,
+      "status": "source_error",
+      "failed_metrics": [
+        "BAMLH0A0HYM2"
+      ],
+      "seconds": 50.566
+    },
+    {
+      "name": "FRED_IG_OAS",
+      "index": 19,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 3.24
+    },
+    {
+      "name": "FRED_DTB3",
+      "index": 20,
+      "status": "source_error",
+      "failed_metrics": [
+        "DTB3"
+      ],
+      "seconds": 49.669
+    },
+    {
+      "name": "FRED_DGS3MO",
+      "index": 21,
+      "status": "source_error",
+      "failed_metrics": [
+        "DGS3MO"
+      ],
+      "seconds": 49.667
+    },
+    {
+      "name": "FRED_DGS1",
+      "index": 22,
+      "status": "source_error",
+      "failed_metrics": [
+        "DGS1"
+      ],
+      "seconds": 49.062
+    },
+    {
+      "name": "FRED_DGS2",
+      "index": 23,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.737
+    },
+    {
+      "name": "FRED_DGS3",
+      "index": 24,
+      "status": "source_error",
+      "failed_metrics": [
+        "DGS3"
+      ],
+      "seconds": 66.019
+    },
+    {
+      "name": "FRED_DGS5",
+      "index": 25,
+      "status": "source_error",
+      "failed_metrics": [
+        "DGS5"
+      ],
+      "seconds": 65.696
+    },
+    {
+      "name": "FRED_DGS7",
+      "index": 26,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 45.429
+    },
+    {
+      "name": "FRED_DGS10",
+      "index": 27,
+      "status": "source_error",
+      "failed_metrics": [
+        "DGS10"
+      ],
+      "seconds": 44.937
+    },
+    {
+      "name": "FRED_DFII5",
+      "index": 28,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 45.616
+    },
+    {
+      "name": "FRED_DFII7",
+      "index": 29,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 45.652
+    },
+    {
+      "name": "FRED_DFII10",
+      "index": 30,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 28.054
+    },
+    {
+      "name": "FRED_T10Y2Y",
+      "index": 31,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 24.486
+    },
+    {
+      "name": "FRED_T10Y3M",
+      "index": 32,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 3.177
+    },
+    {
+      "name": "FRED_VIX",
+      "index": 33,
+      "status": "source_error",
+      "failed_metrics": [
+        "VIXCLS"
+      ],
+      "seconds": 19.009
+    },
+    {
+      "name": "FRED_NFCI",
+      "index": 34,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.608
+    },
+    {
+      "name": "Treasury_nominal",
+      "index": 35,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.436
+    },
+    {
+      "name": "Treasury_real",
+      "index": 36,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.535
+    },
+    {
+      "name": "Standing_repo",
+      "index": 37,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.1
+    }
+  ],
+  "seconds": 125.861,
+  "cds": {
+    "observed_concurrency": 6,
+    "seconds": 4.114,
+    "jobs": [
+      {
+        "name": "2026-12-20",
+        "seconds": 3.196,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-19",
+        "seconds": 2.987,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-18",
+        "seconds": 4.014,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-17",
+        "seconds": 3.415,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-16",
+        "seconds": 3.45,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-15",
+        "seconds": 3.393,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-14",
+        "seconds": 1.115,
+        "status": "ok"
+      }
+    ]
+  },
+  "cftc": {
+    "observed_concurrency": 1,
+    "jobs": [
+      {
+        "name": "combined",
+        "status": "ok",
+        "seconds": 4.289
+      },
+      {
+        "name": "futures_only",
+        "status": "ok",
+        "seconds": 3.512
+      }
+    ]
+  }
+}
