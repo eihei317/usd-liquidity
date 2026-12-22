@@ -1,10 +1,13 @@
 {
   "run_id": "20261222_151339_41ad0876",
-  "phase": "capture",
+  "phase": "result",
   "files": {
-    "analysis.json": "898369dd0ea94ae1f94c3d2098662ee38a6fdfe724fa371f0506dcaf1b34c0d7",
+    "analysis.json": "48464e2425e25baf99059f55ca5b997316b86aad607cac9d31e83ba95bf109e3",
+    "brief.md": "f4f9ea124a93481785271f20d9496512fe021042e7756510c978e7bf2334d4b0",
+    "bundle.json": "c4ab829d9ca924b7bc7fdd0beb2f168eef5290654a7f9dc5da21d5af002f319f",
     "cds_capture.json": "6fd4f68c0f87ce9a67803829b0b74b329729e41900033b6b3d3e7216d1599023",
     "charts.json": "7090911cc9d13824db835d6b2907109b6f3b1518662215985764414e0dd2e47e",
+    "dashboard.html": "f6e8dfef06c2d10353794cd7f6b76008e861474f28a6060910150dac64a010fe",
     "dashboard_data.json": "b4f9bca9e998cfeb4631bacfeff0c433890c7e30d42566ba926ddcd651dd88e6",
     "fetch_timings.json": "f0e8b77cd169a958ac03ec564c3da515ab39f65f1a34340cee485dea086a309a",
     "history.sqlite.gz": "9449ba0cb32251bed5d232bd15830b406f75d2c3d466fae8750a6f4cd26fbb25",
@@ -13,8 +16,11 @@
     "jpy_carry_analysis.json": "9bf768d2abe7f67c5116b5ff484fff61469c048fd727d17a9d27f9b9ec4c33cd",
     "jpy_carry_history.json": "4072a7cee9c9976d61bb6dbbc8bf3b32cc98097ef13093572814456de8a42a40",
     "jpy_carry_model_input.json": "d7692518f0f27eb95e4815538a64bf163b0f03caa701884430e5abd4139bb55f",
+    "manifest.json": "02e356f9656cfd4e0b9f2df8d03f459232fc1d5b1aa74ad7a0e4b0a9cda3d474",
     "model_input.json": "6ba40fa83e6cb01fe5f6f70d47ae144a95c583172cfd4240d192fe246e1c34ab",
     "options_capture.json": "a20e85dfe55ca5b41a1aa24b1678151f736c1f0ed55381e5b57f7e95d563b872",
+    "research_record.json": "47d292c3a5070c48af7402c5e7cbf29af56c6bc1bf12874f04d83a863a27040d",
+    "research_review.json": "e9787bf7988eca3308270aeef440a0e421e4f01584105baba31d1c43f0a976f2",
     "snapshot.json": "0655802aff5d0242f46f9630949484d618e741767a57e7a13cd3a6da543b145a"
   },
   "history_database_sha256": "9a64f0e47b4b5ed488751a3462019350964e1bdbceda5818451a04996417739a"
