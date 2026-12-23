@@ -1,0 +1,356 @@
+{
+  "requested_workers": 6,
+  "observed_concurrency": 6,
+  "jobs": [
+    {
+      "name": "SOFR",
+      "index": 0,
+      "status": "source_error",
+      "failed_metrics": [
+        "SOFR"
+      ],
+      "seconds": 20.939
+    },
+    {
+      "name": "SOFR_VOLUME",
+      "index": 1,
+      "status": "source_error",
+      "failed_metrics": [
+        "SOFR_VOLUME"
+      ],
+      "seconds": 20.935
+    },
+    {
+      "name": "TGCR",
+      "index": 2,
+      "status": "source_error",
+      "failed_metrics": [
+        "TGCR"
+      ],
+      "seconds": 20.935
+    },
+    {
+      "name": "BGCR",
+      "index": 3,
+      "status": "source_error",
+      "failed_metrics": [
+        "BGCR"
+      ],
+      "seconds": 20.935
+    },
+    {
+      "name": "EFFR",
+      "index": 4,
+      "status": "source_error",
+      "failed_metrics": [
+        "EFFR"
+      ],
+      "seconds": 20.931
+    },
+    {
+      "name": "OBFR",
+      "index": 5,
+      "status": "source_error",
+      "failed_metrics": [
+        "OBFR"
+      ],
+      "seconds": 20.928
+    },
+    {
+      "name": "TGA",
+      "index": 6,
+      "status": "source_error",
+      "failed_metrics": [
+        "TGA"
+      ],
+      "seconds": 39.261
+    },
+    {
+      "name": "RRP",
+      "index": 7,
+      "status": "source_error",
+      "failed_metrics": [
+        "RRPONTSYD"
+      ],
+      "seconds": 20.657
+    },
+    {
+      "name": "Treasury_auctions",
+      "index": 8,
+      "status": "source_error",
+      "failed_metrics": [
+        "UST_AUCTION_BTC"
+      ],
+      "seconds": 39.261
+    },
+    {
+      "name": "SOMA",
+      "index": 9,
+      "status": "source_error",
+      "failed_metrics": [
+        "SOMA"
+      ],
+      "seconds": 20.656
+    },
+    {
+      "name": "OFR_repo_fails",
+      "index": 10,
+      "status": "source_error",
+      "failed_metrics": [
+        "REPO_FAILS_UST"
+      ],
+      "seconds": 12.314
+    },
+    {
+      "name": "Tbill_auctions",
+      "index": 11,
+      "status": "source_error",
+      "failed_metrics": [
+        "TBILL_AUCTION_SIZE",
+        "TBILL_AUCTION_BTC"
+      ],
+      "seconds": 39.257
+    },
+    {
+      "name": "FRBSF_term_premium",
+      "index": 12,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 9.053
+    },
+    {
+      "name": "FRED_IORB",
+      "index": 13,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.107
+    },
+    {
+      "name": "FRED_WRESBAL",
+      "index": 14,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.705
+    },
+    {
+      "name": "FRED_DTWEXBGS",
+      "index": 15,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.556
+    },
+    {
+      "name": "FRED_DCPN3M",
+      "index": 16,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.516
+    },
+    {
+      "name": "FRED_DFEDTARU",
+      "index": 17,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.424
+    },
+    {
+      "name": "FRED_HY_OAS",
+      "index": 18,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.281
+    },
+    {
+      "name": "FRED_IG_OAS",
+      "index": 19,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.532
+    },
+    {
+      "name": "FRED_DTB3",
+      "index": 20,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.452
+    },
+    {
+      "name": "FRED_DGS3MO",
+      "index": 21,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.374
+    },
+    {
+      "name": "FRED_DGS1",
+      "index": 22,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.872
+    },
+    {
+      "name": "FRED_DGS2",
+      "index": 23,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.713
+    },
+    {
+      "name": "FRED_DGS3",
+      "index": 24,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.638
+    },
+    {
+      "name": "FRED_DGS5",
+      "index": 25,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.659
+    },
+    {
+      "name": "FRED_DGS7",
+      "index": 26,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.648
+    },
+    {
+      "name": "FRED_DGS10",
+      "index": 27,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.64
+    },
+    {
+      "name": "FRED_DFII5",
+      "index": 28,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.651
+    },
+    {
+      "name": "FRED_DFII7",
+      "index": 29,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.646
+    },
+    {
+      "name": "FRED_DFII10",
+      "index": 30,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 2.418
+    },
+    {
+      "name": "FRED_T10Y2Y",
+      "index": 31,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.505
+    },
+    {
+      "name": "FRED_T10Y3M",
+      "index": 32,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.562
+    },
+    {
+      "name": "FRED_VIX",
+      "index": 33,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.334
+    },
+    {
+      "name": "FRED_NFCI",
+      "index": 34,
+      "status": "ok",
+      "failed_metrics": [],
+      "seconds": 1.369
+    },
+    {
+      "name": "Treasury_nominal",
+      "index": 35,
+      "status": "source_error",
+      "failed_metrics": [],
+      "seconds": 39.202
+    },
+    {
+      "name": "Treasury_real",
+      "index": 36,
+      "status": "source_error",
+      "failed_metrics": [],
+      "seconds": 38.974
+    },
+    {
+      "name": "Standing_repo",
+      "index": 37,
+      "status": "source_error",
+      "failed_metrics": [
+        "SRP_ACCEPTED"
+      ],
+      "seconds": 27.248
+    }
+  ],
+  "seconds": 93.06,
+  "cds": {
+    "observed_concurrency": 6,
+    "seconds": 16.853,
+    "jobs": [
+      {
+        "name": "2026-12-22",
+        "seconds": 5.593,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-21",
+        "seconds": 7.549,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-20",
+        "seconds": 3.292,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-19",
+        "seconds": 6.918,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-18",
+        "seconds": 6.716,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-17",
+        "seconds": 6.018,
+        "status": "ok"
+      },
+      {
+        "name": "2026-12-16",
+        "seconds": 13.544,
+        "status": "ok"
+      }
+    ]
+  },
+  "cftc": {
+    "observed_concurrency": 1,
+    "jobs": [
+      {
+        "name": "combined",
+        "status": "error",
+        "seconds": 39.279
+      },
+      {
+        "name": "futures_only",
+        "status": "error",
+        "seconds": 39.241
+      }
+    ]
+  }
+}
