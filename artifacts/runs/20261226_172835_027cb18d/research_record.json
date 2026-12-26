@@ -1,0 +1,163 @@
+{
+  "schema_version": "3.0",
+  "run_id": "20261226_172835_027cb18d",
+  "method_version": "3.5",
+  "model": "gpt-6.1-sol",
+  "source_generated_at_bjt": "2026-12-26T17:29:52+08:00",
+  "source_data_as_of": "2026-12-26",
+  "published_at_bjt": "2026-12-26T17:37:15.199951+08:00",
+  "input_sha256": "cc0c084af3c2592e45b579e505383c81773083588f074ef1c5378ba7cd839218",
+  "dedupe_key": "ab30f7aec47b49052f9656f519d0c65556e947c14fa9e2ce4b7804b64bdd6c5a",
+  "historical_snapshot": false,
+  "assessment": {
+    "summary": "未来两周至三个月，财政现金释放和此前准备金回升是主要支持；逆回购缓冲薄、回购溢价仍在及近月真实贴现率上升是主要约束。信用与波动率改善支持风险承受能力修复，但资产上涨不能证明美元供应增加。",
+    "change_summary": "相较上份快照，新增财政现金下降和高收益债利差收窄提供支持；回购利率及成交量未更新，尚不足以将总体判断改为宽松。",
+    "equities": {
+      "liquidity_bias": "分化",
+      "confidence": "中等",
+      "horizon": "2—12周",
+      "summary": "现金支持和信用修复改善持有环境，真实贴现率压力仍约束对远期盈利依赖较高的股票。",
+      "transmission": "财政现金回流可改善资金可用性，信用风险补偿下降有助企业融资；真实无风险收益上升则提高股票折现率，对久期较长股票影响更直接。",
+      "confirmation": "标普与纳斯达克综合指数近周、近月回升，较长窗口仍下跌，显示行情修复。VIX回落说明指数期权报价反映的未来波动降低。12-21的CME期权持仓占比较上份快照未更新，仅描述按Delta折算的持仓构成；同日交易商期权部分净方向敞口为负，属于周度方向观测。",
+      "invalidation": "若准备金持续下降、回购溢价扩大且信用利差持续走阔，应转向压制；若准备金增长获得更新确认、实际利率持续回落且信用稳定，可转向支持。",
+      "coverage_limits": "缺增长与盈利修正，不能区分估值修复和盈利改善。",
+      "fact_ids": [
+        "trend:TGA:20obs",
+        "trend:WRESBAL:5obs",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "trend:DFII5:20obs",
+        "trend:DFII7:20obs",
+        "trend:BAMLC0A0CM:20obs",
+        "trend:BAMLH0A0HYM2:20obs",
+        "market:SP500:level",
+        "market:SP500:5obs",
+        "market:SP500:20obs",
+        "market:SP500:60obs",
+        "market:NASDAQCOM:level",
+        "market:NASDAQCOM:5obs",
+        "market:NASDAQCOM:20obs",
+        "market:NASDAQCOM:60obs",
+        "metric:VIXCLS",
+        "option:SP500_FUTURES:option_oi_share",
+        "option:SP500_FUTURES:dealer_option_delta",
+        "comparison:option_oi_share",
+        "coverage:growth_earnings"
+      ]
+    },
+    "bitcoin": {
+      "liquidity_bias": "中性",
+      "confidence": "低",
+      "horizon": "2—12周",
+      "summary": "美元现金环境提供部分支持，但融资和现金持有收益仍构成约束，尚不能确认新增资金驱动的持续修复。",
+      "transmission": "可用美元增加及风险偏好修复可能提高持有意愿；融资溢价和真实利率压力提高持有无现金流资产的机会成本。能否形成持续买盘仍取决于现货资金和合约杠杆。",
+      "confirmation": "价格短窗及近月反弹，较长窗口仍明显下跌，最新单日略回落。相较上份快照的上涨跨越多个自然日，不能混同单日变化；行情仅确认价格修复，不能确认净流入或去杠杆完成。",
+      "invalidation": "若财政现金转为回收、准备金下降并伴融资溢价扩大，应转向压制；若现金支持获得新准备金及独立现货净流入确认，支持判断才更稳固。",
+      "coverage_limits": "缺现货资金流及合约杠杆，无法由价格识别买盘来源与潜在强平风险。",
+      "fact_ids": [
+        "trend:TGA:20obs",
+        "derived:RRP_BUFFER",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "trend:DFII5:20obs",
+        "market:CBBTCUSD:level",
+        "market:CBBTCUSD:5obs",
+        "market:CBBTCUSD:20obs",
+        "market:CBBTCUSD:60obs",
+        "comparison:CBBTCUSD",
+        "coverage:btc_flows_leverage"
+      ]
+    },
+    "expectations": {
+      "status": "部分覆盖",
+      "summary": "国债曲线与FRBSF模型可提供政策路径和期限风险补偿的候选解释。缺直接期货定价及调查，已计价程度未知；模型不代表交易共识，也不能解释其观测日之后的全部行情。",
+      "fact_ids": [
+        "coverage:direct_expectations",
+        "metric:FRBSF_EXPECTED_SHORT_2Y",
+        "metric:FRBSF_TERM_PREMIUM_2Y",
+        "metric:FRBSF_EXPECTED_SHORT_10Y",
+        "metric:FRBSF_TERM_PREMIUM_10Y",
+        "derived:UST_5Y3Y_SLOPE_BP",
+        "derived:UST_7Y5Y_SLOPE_BP",
+        "metric:DGS1",
+        "metric:DGS3",
+        "metric:DGS10",
+        "metric:DFII10",
+        "metric:T10Y2Y",
+        "metric:T10Y3M"
+      ]
+    },
+    "scenarios": {
+      "base": {
+        "path": "若财政现金支持延续、回购溢价不继续扩大，持有环境维持修复与折现压力并存，美股分化，比特币保持中性。",
+        "trigger": "先从下一次财政账户与同日匹配回购利差观察支持是否延续，随后由新准备金周报和信用利差确认。",
+        "invalidation": "准备金与融资价格共同恶化，或数量明显改善且实际利率持续回落，均使当前平衡失效。",
+        "fact_ids": [
+          "trend:TGA:20obs",
+          "trend:SOFR_IORB:20obs",
+          "metric:SOFR_VOLUME",
+          "metric:WRESBAL",
+          "trend:DFII5:20obs",
+          "trend:BAMLH0A0HYM2:20obs"
+        ]
+      },
+      "upside": {
+        "path": "若现金释放转化为准备金增长，且真实贴现率回落，美元环境将更支持美股估值和比特币持有。",
+        "trigger": "先见回购溢价收窄，再见新准备金周报回升、五年和七年实际利率多期下降且信用稳定；比特币另需现货净流入确认。",
+        "invalidation": "财政账户持续回收现金、准备金未改善或信用利差走阔，将削弱改善路径。",
+        "fact_ids": [
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:WRESBAL",
+          "metric:TGA",
+          "metric:DFII5",
+          "metric:DFII7",
+          "metric:BAMLH0A0HYM2",
+          "coverage:btc_flows_leverage"
+        ]
+      },
+      "downside": {
+        "path": "若结算后现金回收与融资涨价共同发生，薄缓冲会放大冲击；若再进入信用、波动率或日元融资回补链条，两类风险资产的持有环境均会恶化。",
+        "trigger": "先见回购溢价连续扩大，并结合成交量确认成本负担，再见财政账户回升、准备金下降及信用利差走阔。日元若同步快速升值、实现波动抬升，才增加跨资产压力的确认。",
+        "invalidation": "结算后财政现金仍释放、回购溢价回落且银行隔夜融资稳定，则不能按公告毛额认定抽水。",
+        "fact_ids": [
+          "calendar:7d",
+          "derived:RRP_BUFFER",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:TGA",
+          "metric:WRESBAL",
+          "metric:EFFR",
+          "metric:BAMLH0A0HYM2",
+          "metric:VIXCLS",
+          "jpy:JPY_CALL",
+          "jpy:US_JP_10Y",
+          "jpy:USDJPY",
+          "jpy:USDJPY_VOL20",
+          "jpy:CFTC_DECOMPOSITION",
+          "jpy:CFTC_JPY_GROSS_LONG",
+          "jpy:CFTC_JPY_GROSS_SHORT",
+          "jpy:CFTC_JPY_SHORT_SHARE",
+          "jpy:JGB10"
+        ]
+      }
+    },
+    "next_checks": [
+      "下次先看同日SOFR减IORB及成交量：利差持续扩大且规模负担增加，将推动中性转向偏紧；利差收窄则减轻回购约束。",
+      "更新准备金周报并对照财政账户方向；准备金下降将削弱现金释放已改善银行可用资金的判断。",
+      "核对2026-12-28至2026-12-31结算后的到期、净筹资及财政余额，区分毛发行与实际现金回收。",
+      "观察五年、七年实际利率能否持续回落，同时核对投资级和高收益债利差是否维持改善。",
+      "补充比特币现货流量及合约杠杆；继续分开跟踪日元融资成本、同日美日利差和期货回补是否进入跨资产价格。"
+    ],
+    "change_fact_ids": [
+      "comparison:TGA",
+      "comparison:BAMLH0A0HYM2",
+      "comparison:SOFR",
+      "comparison:SOFR_VOLUME"
+    ]
+  },
+  "entry_rule": "first valid price date >= UTC publication date + 2 calendar days",
+  "evaluation_cutoff_rule": "price date <= UTC evaluation date - 2 calendar days",
+  "record_type": "prospective_research_observation",
+  "previous_run_id": "20261224_224922_efe9d383"
+}
