@@ -1,0 +1,21 @@
+{
+  "run_id": "20261229_153748_2a51d6ba",
+  "phase": "capture",
+  "files": {
+    "analysis.json": "e65e18d210e19c6efe617092183d2f72e75685bb709b9d3adbd31be7ee31e88e",
+    "cds_capture.json": "fab03c30dc614b506749a6637e4c472bde851c74180e636b7d72ed67b9f481df",
+    "charts.json": "f2b073bec0e527fec496cb936b21ec367cb1f8102ad7404df3cbe1dc356d029a",
+    "dashboard_data.json": "3695a0494eacbe357a14bc1c2fcdc7ff8632e7d2a0305c48e715effe33073e02",
+    "fetch_timings.json": "f62d03d51a3e75648f72f9f109231f997873ec05299ae9fe35a6452797b46934",
+    "history.sqlite.gz": "058fae20af4bcfa9d58ece44e3cac5a823bc72cf2075f1060c4d66278520fbf3",
+    "history_coverage.json": "01e0e1e5cc9f991aa107b85718f43b2a412b0cec1dea11c7127990c727f1de8d",
+    "investment_market_context.json": "4669b610754ac7b8d06f0fb9625b758d7ab42086b34d4aed119b3f7f9f583ae9",
+    "jpy_carry_analysis.json": "cb304214382aa9b8d93b618571393f843d585b2aad6199f5a6ecb0efcfbb82fd",
+    "jpy_carry_history.json": "64c1b1f19531be7f3b54fe303f9750f6e69b8201f70f30cf732857a291f86c0d",
+    "jpy_carry_model_input.json": "7f8f350c49b5481c65545f69c18723224dbc915658a5bc4c7cf5ebfca0ca9c54",
+    "model_input.json": "a818a5945e21e4b1b572af7b1d007544aafa458e8e5585a0feeab4b7cffed760",
+    "options_capture.json": "f839cc9d0a6d40d84fe2213c6697e8bbcdb2457bc3b4578754ec6ca6eb966e52",
+    "snapshot.json": "39f7341251b13b666a728c6084d586363f3ec2a39d52d98a2093a37c215985f1"
+  },
+  "history_database_sha256": "bb99d5cc260a3017467a2d0e9777c7e142d7c162b005012facb3f9a76fe3f2bc"
+}
