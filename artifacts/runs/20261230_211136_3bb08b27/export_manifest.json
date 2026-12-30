@@ -1,0 +1,27 @@
+{
+  "run_id": "20261230_211136_3bb08b27",
+  "phase": "result",
+  "files": {
+    "analysis.json": "cee7b479d11e691780bafb385fad49addb16c00c6a35209749943378ca215704",
+    "brief.md": "acc353598410f06f5f951f816c4a3d457a4a250dd5905646feeecb4001c750ac",
+    "bundle.json": "c1b773f35b2f8753afde151bec74064293aad3db6ab9ae8f1debb96056656fcc",
+    "cds_capture.json": "0fcd46f5e1d998f57374157640101ef02880914f802880768e6fc7364ef03579",
+    "charts.json": "98b824c05d42fc7aa9f44babb90a652993296e755b5b09faf5c68673bc0900a3",
+    "dashboard.html": "4c16fdb98df9f591ba4ccc071551f8773411753e58593d99da9810116769652b",
+    "dashboard_data.json": "3b235ad28337e79cf7381639c0067f03dac86c0e2ed8031e25a8d1eb5b697299",
+    "fetch_timings.json": "0a55aba521780f6e326c0234c721e175e14672d64573057047042a1dc9d3ad92",
+    "history.sqlite.gz": "4a31f2afa1d852632b4700fe4edde6731a6f852176522515d8ad676f7f8fe9ab",
+    "history_coverage.json": "1ed39240a537e01918e01d14eda86a9cf4a7f9fd5e7bca4d17aaec5caaec327f",
+    "investment_market_context.json": "38049db187c99f99dddb693a9250523b1998a2104fcf88f9a25a106786de3658",
+    "jpy_carry_analysis.json": "63d49899d419ec5eaa83b28873fc3dd1efd66294f01a6e3e87bd809c356dc157",
+    "jpy_carry_history.json": "67176ab6bee34cd66da5a19c874eb82161e2b396fc5962f6b0f9d4b698f89087",
+    "jpy_carry_model_input.json": "720a2008a2d901e644617bbad5850d9284cc8a0949b6027b6d780239b25181be",
+    "manifest.json": "61d4088f2ee3997c0f034cc75260dcc4faad9c1f6e1f3f3390506743d737bcb2",
+    "model_input.json": "7f002b6bfc568d50a48d054cba8cce6e82b68bb8ef92d3b61481b3c8987cf5df",
+    "options_capture.json": "2d81c400576e181e83ac7a67532baa573d5e3683866316b35c51cf09125878e5",
+    "research_record.json": "809f52382fe1db694e6b7b562d8e2e311e59be01d2d2f40fa6dca0c32125588e",
+    "research_review.json": "5270e54c69a19ae5a31c20e3477472dbfa8dec3436681db26cfb5f465d0fc663",
+    "snapshot.json": "67defb73f25b037270e1039a139fc878701a3ce970808d839502c7335842b162"
+  },
+  "history_database_sha256": "7e42eb39a07b4da7cb40eafe8805609640a3582b36bc3541ad7a1a187a2de7d6"
+}
