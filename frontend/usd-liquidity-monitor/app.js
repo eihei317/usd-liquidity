@@ -725,6 +725,23 @@ function severityClass(severity) {
   return "neutral";
 }
 
+// Treasury yield cards indicate the change from the previous observation, not
+// the separate level-based research severity. This also works for older bundles.
+function treasuryYieldRadarDisplay(item) {
+  const isLevel = /^(?:UST_(?:1Y|3Y|5Y|7Y)_YIELD|UST_(?:5Y|7Y|10Y)_REAL_LEVEL|UST_10Y_NOMINAL_LEVEL|NOMINAL_10Y|REAL_10Y)$/.test(item.id);
+  const isChange = /^UST_(?:(?:1Y|3Y|5Y|7Y|10Y)_CHANGE_BP|(?:5Y|7Y|10Y)_REAL_CHANGE_BP|10Y_NOMINAL_CHANGE_BP)$/.test(item.id);
+  if (!isLevel && !isChange) return null;
+  const reading = String(isLevel ? item.change_text : item.value_text).trim();
+  const match = reading.match(/^([+-]?\d+(?:\.\d+)?)\s*(?:%|bp)$/i);
+  if (severityClass(item.severity) === "data-gap" || !match) {
+    return {tone: "data-gap", label: "缺少可比变化"};
+  }
+  const change = Number(match[1]);
+  if (change < 0) return {tone: "loose", label: "边际下行"};
+  if (change > 0) return {tone: "tight", label: "边际上行"};
+  return {tone: "neutral", label: "持平"};
+}
+
 function renderTradingRadar(radar) {
   const root = document.getElementById("trading-radar");
   if (!root) return;
@@ -751,10 +768,12 @@ function renderTradingRadar(radar) {
 }
 
 function renderRadarItem(item) {
-  const card = el("div", `radar-item ${severityClass(item.severity)}`);
+  const yieldDisplay = treasuryYieldRadarDisplay(item);
+  const card = el("div", `radar-item ${yieldDisplay?.tone || severityClass(item.severity)}${yieldDisplay ? " yield-direction" : ""}`);
   const top = el("div", "radar-top");
   top.appendChild(el("span", "priority", item.priority || ""));
-  top.appendChild(el("span", "radar-status", item.severity || "中性"));
+  top.appendChild(el("span", "radar-status", yieldDisplay?.label || item.severity || "中性"));
+  if (yieldDisplay) card.title = "颜色按较上期变化；原研究判断：" + (item.severity || "未知") + "。" + (item.interpretation || "");
   card.appendChild(top);
   card.appendChild(el("strong", "", item.label || item.id));
   const value = el("div", "radar-value", item.value_text || "NA");
@@ -772,7 +791,9 @@ function renderRadarItem(item) {
 }
 
 function renderRadarMiniItem(item) {
-  const row = el("div", `radar-mini ${severityClass(item.severity)}`);
+  const yieldDisplay = treasuryYieldRadarDisplay(item);
+  const row = el("div", `radar-mini ${yieldDisplay?.tone || severityClass(item.severity)}${yieldDisplay ? " yield-direction" : ""}`);
+  if (yieldDisplay) row.title = "颜色按较上期变化；原研究判断：" + (item.severity || "未知") + "。" + (item.interpretation || "");
   row.appendChild(el("span", "priority", item.priority || ""));
   row.appendChild(el("strong", "", item.label || item.id));
   row.appendChild(el("span", "mono", item.value_text || "NA"));

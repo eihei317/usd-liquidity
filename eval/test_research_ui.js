@@ -50,6 +50,18 @@ function makeContext() {
 
 async function main() {
   const {context, roots} = makeContext();
+  // Treasury yield radar colors use the observed direction, independent of the level signal.
+  const yieldCard = {id: "UST_1Y_YIELD", severity: "偏紧", value_text: "4.750%", previous_text: "4.770%", change_text: "-0.02%", why: "短债近端政策路径"};
+  const falling = context.renderRadarItem(yieldCard);
+  assert.match(falling.className, /\bloose\b/);
+  assert.match(falling.textContent, /边际下行.*4\.750%.*变化 -0\.02%/);
+  assert.match(falling.title, /原研究判断：偏紧/);
+  assert.match(context.renderRadarItem({...yieldCard, id: "UST_5Y_YIELD", severity: "偏松", change_text: "+0.01%"}).className, /\btight\b/);
+  assert.match(context.renderRadarItem({...yieldCard, id: "UST_3Y_YIELD", change_text: "0.00%"}).className, /\bneutral\b/);
+  assert.match(context.renderRadarItem({...yieldCard, change_text: "NA"}).className, /\bdata-gap\b/);
+  assert.match(context.renderRadarMiniItem({...yieldCard, id: "UST_10Y_REAL_LEVEL", change_text: "-0.01%"}).className, /\bloose\b/);
+  assert.match(context.renderRadarMiniItem({...yieldCard, id: "UST_5Y_REAL_CHANGE_BP", value_text: "-1.0bp", change_text: "NA"}).className, /\bloose\b/);
+  assert.match(context.renderRadarItem({...yieldCard, id: "SOFR_ANCHOR"}).className, /\btight\b/);
   context.renderCDS();
   assert(roots["cds-section"].hidden);
   context.renderCDS({

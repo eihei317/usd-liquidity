@@ -240,6 +240,9 @@ h3 {
 .radar-item.tight { background: color-mix(in oklch, var(--tight-soft) 30%, white); border-color: color-mix(in oklch, var(--tight) 40%, var(--border)); }
 .radar-item.loose { background: color-mix(in oklch, var(--loose-soft) 35%, white); border-color: color-mix(in oklch, var(--loose) 38%, var(--border)); }
 .radar-item.data-gap { background: color-mix(in oklch, var(--purple) 9%, white); border-color: color-mix(in oklch, var(--purple) 38%, var(--border)); }
+.radar-mini.yield-direction.tight { background: color-mix(in oklch, var(--tight-soft) 30%, white); border-color: color-mix(in oklch, var(--tight) 40%, var(--border)); }
+.radar-mini.yield-direction.loose { background: color-mix(in oklch, var(--loose-soft) 35%, white); border-color: color-mix(in oklch, var(--loose) 38%, var(--border)); }
+.radar-mini.yield-direction.data-gap { background: color-mix(in oklch, var(--purple) 9%, white); border-color: color-mix(in oklch, var(--purple) 38%, var(--border)); }
 
 .radar-top,
 .radar-mini {
@@ -293,6 +296,11 @@ h3 {
 .radar-meta .meta-change {
   color: var(--faint);
 }
+
+.yield-direction.loose .radar-status,
+.yield-direction.loose .meta-change { color: var(--loose); }
+.yield-direction.tight .radar-status,
+.yield-direction.tight .meta-change { color: var(--tight); }
 
 .radar-change,
 .radar-why {
