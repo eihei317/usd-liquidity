@@ -34,6 +34,8 @@ class Handler(SimpleHTTPRequestHandler):
             selected=json.loads(pointer.read_text(encoding="utf-8"))
             bundle=ROOT/"output"/selected["directory"]/"bundle.json"
             payload=json.loads(bundle.read_text(encoding="utf-8"))
+            from scripts.squeeze_gex import DB_NAME as GEX_DB_NAME, add_to_local_dashboard
+            add_to_local_dashboard(payload['dashboard'], bundle.parent/'work/output'/GEX_DB_NAME)
             if "daily_brief" not in payload:
                 from scripts.daily_brief import build_daily_brief
                 payload["daily_brief"] = build_daily_brief(payload["analysis"], payload.get("investment_facts", {}))

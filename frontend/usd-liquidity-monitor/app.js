@@ -348,11 +348,11 @@ function appendOptionsCoverage(root, audit, options) {
   const details = el("details", "investment-refs");
   details.appendChild(el("summary", "", "美股期权数据范围与逐日缺口"));
   const seriesLabels = {model: "30天平值模型", volatility_spread: "隐含与已实现波动率之差",
-    positioning: "交易商方向敞口", open_interest_share: "期权未平仓量占比", chain: "真实期权链"};
+    positioning: "交易商方向敞口", open_interest_share: "期权未平仓量占比", chain: "真实期权链", daily_gex: "标普500日频 GEX"};
   const fieldLabels = {first: "最早观测", last: "最近观测", observations: "观测数", scope: "覆盖范围",
     status: "状态", missing_sp500_dates: "缺少标普收盘值的日期", missing_vix_dates: "缺少 VIX 的日期",
     missing_futures_only_dates: "缺少仅期货报表的日期", missing_combined_dates: "缺少合并报表的日期",
-    missing_dates: "缺失日期", message: "说明", note: "口径", cutoff: "统计截止日期",
+    missing_dates: "缺失日期", source_status: "抓取状态", target: "待核对交易日", message: "说明", note: "口径", cutoff: "统计截止日期",
     first_common_as_of: "最早匹配日期", latest_common_as_of: "最近匹配日期", latest_sp500_as_of: "最近标普收盘日期",
     latest_vix_as_of: "最近 VIX 日期", sp500_gaps: "标普数据质量", vix_gaps: "VIX 数据质量",
     invalid_dates: "无效值日期", invalid_or_conflicting_dates: "无效或同日冲突的日期",
@@ -374,6 +374,7 @@ function appendOptionsCoverage(root, audit, options) {
     duplicate_rows: "重复记录", missing_contracts: "缺少 Gamma 或持仓的合约", same_day_timing_missing: "当日到期合约时刻缺失",
     quote_stale: "报价滞后", oi_stale: "未平仓量滞后", session_open_at_observation: "报价时开市", reason: "核对结果"};
   const valueLabels = {ok: "有效", stale: "观测滞后", missing: "数据缺失", not_configured: "未接入期权链",
+    source_error: "来源抓取失败", history_available: "有历史", missing_history: "暂无历史",
     invalid: "数据校验失败", redistribution_unconfirmed: "向指定仓库导出的权限待确认", unavailable_at_cutoff: "采集时尚不可用",
     partial: "部分覆盖", complete: "完整", incomplete_chain: "合约链不完整", true: "是", false: "否"};
   function addFields(parent, fields) {
@@ -461,6 +462,19 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options) {
   const root = document.getElementById("options-panel");
   if (!root) return;
   root.replaceChildren();
+  const gex = options?.daily_gex;
+  if (Number.isFinite(gex?.value)) {
+    const section = el("div", "options-row");
+    section.appendChild(el("h3", "", "标普500 · 日频 GEX"));
+    const value = (gex.value > 0 ? "+" : "") + optionNumber(gex.value / 1e8) + " 亿美元";
+    const percentile = Number.isFinite(gex.percentile) ? "，居此前252个有效观测的第 " + optionNumber(gex.percentile) + " 百分位" : "";
+    section.appendChild(el("p", "", (gex.status === "stale" ? "最近已取得读数 · " : "") + value + percentile + "。"));
+    const effect = gex.value < 0 ? "模型指向对冲可能顺着价格变动，放大已经发生的涨跌。"
+      : gex.value > 0 ? "模型指向对冲可能逆着价格变动，缓冲已经发生的涨跌。" : "模型读数为零。";
+    section.appendChild(el("p", "options-meta", effect + "这是收盘后发布的估计值，盘中挤压仍需核对仓位方向和对冲买盘。"));
+    appendOptionSource(section, gex, ["观测日 " + gex.as_of]);
+    root.appendChild(section);
+  }
   const readings = [
     ["volatility_spread", "标普500 · 期权隐含波动率与近期实际波动", "VIX 减去过去21个交易日收益率的年化波动率，差值为", "个波动率点",
       "正值表示期权反映的未来30天波动幅度高于近期已实现波动，负值表示低于近期已实现波动。"],
@@ -1125,7 +1139,7 @@ function drawChartJS(chart, canvas) {
       backgroundColor: chartColors[index % chartColors.length] + "20",
       borderWidth: 2,
       showLine: !sparse,
-      pointRadius: sparse ? 3 : 2,
+      pointRadius: sparse ? 3 : labels.length > 500 ? 0 : 2,
       pointBackgroundColor: sparse ? chartColors[index % chartColors.length] : undefined,
       pointHoverRadius: 5,
       tension: 0.1,

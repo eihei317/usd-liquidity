@@ -10,6 +10,7 @@ class Export(unittest.TestCase):
             for folder in ('scripts','prompts','frontend','eval'):(root/folder).mkdir()
             run=root/'output/runs/test';latest=run/'work/output/latest';latest.mkdir(parents=True)
             (latest/'snapshot.json').write_text('{"data":123}',encoding='utf-8')
+            (latest.parent/'squeeze_gex_local.db').write_bytes(b'local history only')
             calls=[]
             def git(*args):
                 calls.append(args)
@@ -24,6 +25,7 @@ class Export(unittest.TestCase):
             self.assertIn(('push','origin','main'),calls)
             manifest=json.loads((repo/'artifacts/runs/test/export_manifest.json').read_text(encoding='utf-8'))
             self.assertIn('snapshot.json',manifest['files'])
+            self.assertNotIn('squeeze_gex_local.db',manifest['files'])
     def test_scanner_source_does_not_contain_its_own_literal(self):
         marker=b'-----BEGIN '+b'OPENSSH PRIVATE KEY-----'
         self.assertNotIn(marker,Path(sync.__file__).read_bytes())

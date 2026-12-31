@@ -18,6 +18,10 @@ CFTC 的合并报表将期权按交易所提供的 Delta 转换为期货等值�
 
 每日主更新在北京时间 21:00。若最近交易日的标普500或 VIX 收盘值还没到，期权波动率价差和标准平值 Gamma 会显示最近的同日读数，并注明缺哪天的数据。两项指标在同日数据齐全后参与当期分析。23:00 的补查会在 FRED 补齐同日数据时启动新报告，沿用完整采集、校验、同步和发布流程。
 
+## 免费的日频 GEX
+
+本地看板使用 SqueezeMetrics 公开 CSV 的 `gex` 列，展示全量日频曲线和相对此前 252 个有效观测的分位。正值表示模型认为对冲可能缓冲涨跌，负值表示可能放大涨跌。它只提供收盘后的估计，无法识别盘中挤压或做市商实际对冲交易。来源允许自动下载并限制完整序列的再分发。源文件和独立历史库留在本机，GitHub 归档保留覆盖范围和数据缺口。[公开 CSV](https://squeezemetrics.com/monitor/static/DIX.csv) · [来源说明](https://squeezemetrics.com/monitor/docs#public-dix-gex-csv) · [使用条款](https://squeezemetrics.com/monitor/terms)
+
 ## 启用真实期权链
 
 1. 自动更新使用已有公开数据计算模型和 CFTC 仓位。若另有 SPX 与 SPXW 标准期权的完整快照，先核对供应商协议是否明确允许本项目加工数据，并向指定仓库 `github.com/eihei317/usd-liquidity` 导出总敞口、到期占比及按行权价汇总的数据。应按仓库的实际访问范围核对许可。可访问网页、持有账户或购买个人行情订阅本身不能确认这项权限。[OCC 网站条款](https://www.theocc.com/specialpages/legal/terms-and-conditions) · [Cboe API 外部分发条款](https://datashop.cboe.com/cboe-all-access-api) · [OPRA 数据分发说明](https://www.opraplan.com/faqs)

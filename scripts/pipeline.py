@@ -108,6 +108,7 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
     from scripts.cds import capture_reports, attach_cds
     from scripts.investment_facts import MARKET_SERIES, enrich_package, option_package_comparisons
     from scripts.options_research import attach_options, capture_inputs
+    from scripts.squeeze_gex import DB_NAME as GEX_DB_NAME, capture as capture_gex
     package=read(latest/'model_input.json')
     snapshot=read(latest/'snapshot.json')
     old_context=read(latest/'investment_market_context.json') if (latest/'investment_market_context.json').exists() else None
@@ -136,6 +137,10 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
                                     for name, source in sources.items()]}
         atomic(timing_path, timings)
     option_rows, option_details, option_charts, option_readings, option_failures = attach_options(package, snapshot, context, capture, db)
+    gex_coverage = capture_gex(ROOT/'.workbuddy/squeeze_gex/public_cache.json', latest.parent/GEX_DB_NAME,
+                               package['generated_at_bjt'], context, fetch=fetch, write_json=atomic)
+    option_rows.append(gex_coverage)
+    option_details['daily_gex'] = gex_coverage
     investment = package['data']['facts']['investment']
     option_comparisons = option_package_comparisons(investment['options'], previous_package, package['generated_at_bjt'])
     investment['comparison_facts'].extend(row for row in option_comparisons if row['status'] == 'ok')
@@ -285,6 +290,10 @@ def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
             db=previous.parent/'usd_liquidity.db' if (current or source_run) else OUT/'usd_liquidity.db'
             (work/'output').mkdir(exist_ok=True)
             if not restored and (previous.parent/'history_coverage.json').exists():shutil.copy2(previous.parent/'history_coverage.json',work/'output/history_coverage.json')
+            from scripts.squeeze_gex import DB_NAME as GEX_DB_NAME
+            gex_db = previous.parent / GEX_DB_NAME
+            if not restored and gex_db.is_file():
+                shutil.copy2(gex_db, work/'output'/GEX_DB_NAME)
             incremental_state=previous.parent/'history_incremental_state.json'
             if incremental_state.exists() and not restored:shutil.copy2(incremental_state,work/'output/history_incremental_state.json')
             if db.exists() and not restored:

@@ -9,11 +9,11 @@ import unittest
 from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts import option_chain, options_research, pipeline
+from scripts import option_chain, options_research, pipeline, squeeze_gex
 from scripts.analysis_validator import _collect_facts
 from scripts.option_positioning import DATASETS, MARKET_CODE
 
@@ -84,8 +84,13 @@ class OptionIntegration(unittest.TestCase):
     def prepare(self, fetch):
         with patch.object(pipeline, "ROOT", self.root), patch("scripts.cds.capture_reports", return_value=({}, None)):
             if fetch:
+                response = MagicMock(status_code=200, headers={"ETag": "test"},
+                                     text="date,price,dix,gex\n2026-11-18,5000,0.4,170000000\n"
+                                          "2026-11-20,5000,0.4,80000000\n2026-11-23,5030,0.4,-210000000\n")
+                response.__enter__.return_value = response
                 with patch("scripts.investment_facts.build_market_context", return_value=copy.deepcopy(self.context)), \
-                     patch("scripts.option_positioning.capture_positioning", return_value=copy.deepcopy(self.pos)):
+                     patch("scripts.option_positioning.capture_positioning", return_value=copy.deepcopy(self.pos)), \
+                     patch("scripts.squeeze_gex.requests.get", return_value=response):
                     return pipeline.prepare_research(self.latest, fetch=True)[0]
             with patch("scripts.option_chain.load_chain_history", side_effect=AssertionError("read mutable chain on replay")), \
                  patch("scripts.option_positioning.capture_positioning", side_effect=AssertionError("network on replay")), \
@@ -98,6 +103,19 @@ class OptionIntegration(unittest.TestCase):
 
     def audit(self):
         return pipeline.read(self.latest.parent / "history_coverage.json")
+
+    def test_public_gex_values_stay_out_of_exportable_files(self):
+        package = self.prepare(True)
+        self.assertNotIn(squeeze_gex.SERIES_ID, _collect_facts(package)[0])
+        audit = self.audit()["option_details"]["daily_gex"]
+        self.assertEqual(audit["missing_dates"], ["2026-11-19"])
+        self.assertEqual(audit["observations"], 3)
+        dashboard = pipeline.read(self.latest / "dashboard_data.json")
+        self.assertNotIn("daily_gex", dashboard["option_readings"])
+        self.assertFalse(any(squeeze_gex.SERIES_ID in c["id"] for c in dashboard["charts"]))
+        squeeze_gex.add_to_local_dashboard(dashboard, self.latest.parent / squeeze_gex.DB_NAME)
+        self.assertEqual(dashboard["option_readings"]["daily_gex"]["value"], -210000000)
+        self.assertIn({"date": "2026-11-19", "value": None}, dashboard["charts"][0]["series"][0]["points"])
 
     def charts(self):
         charts = pipeline.read(self.latest / "charts.json")["charts"]
