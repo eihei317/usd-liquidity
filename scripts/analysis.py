@@ -634,6 +634,7 @@ def analysis_output_contract() -> Dict[str, Any]:
         "fact_scope_rule": "只用 data.facts 内的原始、派生、事件、日元、质量及已提供的投资研究事实。只引用程序给出的值和窗口，不用旧报告、规则分数或图形推算。",
         "canonical_metrics_rule": "每个metric ID只能引用唯一canonical row；source_selection记录选中来源、优先级、原因和备选来源。",
         "four_axis_rule": "先独立评估四轴：funding_price资金价格、liquidity_buffer数量与缓冲、treasury_pricing美债供给与资产定价、cross_market_transmission跨市场传导与杠杆；再综合形成stance，不得用单一总分替代。",
+        "dominant_factor_rule": "在 stance.dominant_factor 里只选一个主因。axis 填 funding_price、liquidity_buffer、treasury_pricing 或 undetermined。kind 填边际变化、持续因素、读数修订或暂无明确主因。label 用24字以内写具体因素。fact_ids 引用一至三个有效读数，至少一个直接支持所选资金渠道；边际变化和读数修订各需相应的非零 comparison。无法排出明确主因时填 undetermined、暂无明确主因和空 fact_ids。",
         "horizon_rule": "另按immediate即时1—3个交易日、tactical战术1—4周、structural结构1—3个月输出horizon_assessment。frequency是发布频率，horizon是机制作用期限，transmission_lag是下游传导滞后，三者不得混用。单日变化不得机械外推为战术趋势；同一底层指标只有机制已拆分时才可跨期限使用，例如RRP_FLOW用于即时、RRP_BUFFER用于结构。每个期限必须引用存在的fact_ids。",
         "p0_confirmation_rule": "P0 market仅用于已实现压力，至少两个独立且新鲜的fact_id交叉确认；融资压力P0必须含一个核心资金价格事实和一个同层或下游确认。低RRP、未来gross拍卖或单一情景不得单独列P0。",
         "claim_rule": "观察栏只写 observed。风险栏可用 observed、inference、scenario，条件情景必须有 condition。两栏各条给全局唯一 dedupe_key、合法 fact_ids、evidence_refs。投资栏另按资产与情景契约。",
@@ -651,7 +652,7 @@ def analysis_output_contract() -> Dict[str, Any]:
         "expectations_decomposition_rule": "1Y/3Y保留名义政策路径口径；官方同口径日频实际收益率从5Y开始。5Y/7Y必须结合DFII5/DFII7与脚本预计算UST_5Y_BREAKEVEN/UST_7Y_BREAKEVEN拆分真实贴现率和通胀补偿。通胀补偿包含预期通胀、风险溢价与TIPS流动性影响，不得称纯通胀预期。FRBSF_EXPECTED_SHORT_2Y/10Y和FRBSF_TERM_PREMIUM_2Y/10Y属于期限结构模型分解，不是SOFR期货直接定价、调查共识或唯一因果结论。归因使用与某驱动一致/候选驱动/置信度表述，不得依赖新闻标题断言唯一原因。",
         "jpy_carry_rule": "JPY Carry按融资成本、美日利差、USD/JPY趋势与波动、CFTC多空拆解、风险资产传导分析。只有cftc_decomposition.driver为short_building或two_sided_building_short_dominant时，才能称该类期货空头主导增仓；美元资金流向仍需独立证据；long_unwinding、two_sided_building_long_dominant、two_sided_reduction、mixed或unknown均不得声称carry在加杠杆。水平拥挤与当下流量必须分开。",
         "json_schema_summary": {
-            "stance": ["label", "confidence", "score_text", "one_liner"],
+            "stance": ["label", "confidence", "score_text", "one_liner", "dominant_factor"],
             "axis_item": ["label", "summary", "fact_ids"],
             "horizon_item": ["label", "window", "summary", "fact_ids"],
             "key_takeaway_item": ["title", "text", "evidence", "related_indicators", "claim_type", "dedupe_key", "fact_ids"],

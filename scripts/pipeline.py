@@ -126,6 +126,9 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
                                       fetch=fetch, full=full)
     if cds:
         atomic(cds_path, cds)
+    gex_started = time.monotonic()
+    gex_coverage = capture_gex(ROOT/'.workbuddy/squeeze_gex/public_cache.json', latest.parent/GEX_DB_NAME,
+                               package['generated_at_bjt'], context, fetch=fetch, write_json=atomic)
     if fetch:
         timing_path = latest/'fetch_timings.json'
         timings = read(timing_path) if timing_path.is_file() else {}
@@ -135,10 +138,9 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
         timings['cftc'] = {'observed_concurrency': 1 if sources else 0,
                            'jobs': [{'name': name, 'status': source['status'], 'seconds': source.get('seconds')}
                                     for name, source in sources.items()]}
+        timings['daily_gex'] = {'status': gex_coverage.get('source_status'), 'seconds': round(time.monotonic()-gex_started, 3)}
         atomic(timing_path, timings)
     option_rows, option_details, option_charts, option_readings, option_failures = attach_options(package, snapshot, context, capture, db)
-    gex_coverage = capture_gex(ROOT/'.workbuddy/squeeze_gex/public_cache.json', latest.parent/GEX_DB_NAME,
-                               package['generated_at_bjt'], context, fetch=fetch, write_json=atomic)
     option_rows.append(gex_coverage)
     option_details['daily_gex'] = gex_coverage
     investment = package['data']['facts']['investment']

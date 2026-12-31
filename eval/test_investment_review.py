@@ -81,6 +81,17 @@ class ResearchReview(unittest.TestCase):
         analysis["investment_assessment"]["equities"]["liquidity_bias"] = "压制"
         self.assertEqual(record["assessment"]["equities"]["liquidity_bias"], "支持")
 
+    def test_adjacent_observations_do_not_reuse_one_price_window_across_biases(self):
+        first = self.record()
+        next_day = self.record("two", "2026-01-02T12:00:00+08:00", "2026-01-02T10:00:00+08:00")
+        later = self.record("three", "2026-01-24T12:00:00+08:00", "2026-01-24T10:00:00+08:00")
+        next_day["assessment"]["equities"]["liquidity_bias"] = "压制"
+        review = build_research_review([later, next_day, first], self.history(), "2026-05-01T12:00:00+08:00")
+        groups = {g["liquidity_bias"]: g for g in review["groups"]
+                  if g["asset"] == "equities" and g["horizon"].startswith("10个")}
+        self.assertEqual((groups["压制"]["n"], groups["压制"]["non_overlapping_n"]), (1, 0))
+        self.assertEqual((groups["支持"]["n"], groups["支持"]["non_overlapping_n"]), (2, 2))
+
     def test_bad_and_conflicting_prices_are_excluded(self):
         history = self.history()
         history["CBBTCUSD"] += [{"date": "2026-01-04", "value": 999}, {"date": "bad", "value": 3}, {"date": "2026-01-05", "value": float("nan")}, {"date": "2026-01-06", "value": True}]

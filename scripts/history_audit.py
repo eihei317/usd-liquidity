@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 from dataclasses import replace, asdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import date, datetime
 from .utils import Metric, OUTPUT_DIR
 
 def hydrate(metrics):
@@ -12,17 +12,24 @@ def hydrate(metrics):
     cache=OUTPUT_DIR.parent/'.workbuddy/cache/treasury_history'
     cache.mkdir(parents=True,exist_ok=True)
     jobs=[]; historical={}; failures=[]
-    def annual(kind,year):
+    # The local clock may already be in January while the latest U.S. curve is
+    # still dated December. Include FRED observations when deciding which year
+    # should already have data, even when the Treasury endpoint is unavailable.
+    nominal = {"DGS3MO", "DGS1", "DGS2", "DGS3", "DGS5", "DGS7", "DGS10"}
+    real = {"DFII5", "DFII7", "DFII10"}
+    def annual(kind, year, last_year):
         path=cache/f'{kind}_{year}.json'
-        if path.exists():return json.loads(path.read_text(encoding='utf-8'))
+        if year < last_year and path.exists():return json.loads(path.read_text(encoding='utf-8'))
         result=(fetch_treasury_par_yield_curve if kind=='nominal' else fetch_treasury_par_real_yield_curve)(year)
         if not result:raise RuntimeError(f'Treasury {kind} {year} unavailable')
         result={k:asdict(v) for k,v in result.items()}
-        if year<datetime.now().year:path.write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+        if year < last_year:path.write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
         return result
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for kind,start in [('nominal',1990),('real',2003)]:
-            for year in range(start,datetime.now().year+1):jobs.append(pool.submit(annual,kind,year))
+        for kind, start, ids in [('nominal', 1990, nominal), ('real', 2003, real)]:
+            last_year = max((date.fromisoformat(m.as_of).year for m in metrics
+                             if m.id in ids and m.as_of and m.value is not None), default=start-1)
+            for year in range(start, last_year+1):jobs.append(pool.submit(annual,kind,year,last_year))
         for f in as_completed(jobs):
             try:
                 for mid,row in f.result().items():historical.setdefault((mid,row['source']),[]).extend(row.get('extra',{}).get('history',[]))
@@ -37,6 +44,11 @@ def hydrate(metrics):
             points={r['date']:r['value'] for r in extra if r['date']<=m.as_of}
             points.update({r['date']:r['value'] for r in m.extra.get('history',[]) if r['date']<=m.as_of})
             m.extra['history']=[{'date':d,'value':v} for d,v in sorted(points.items())]
+            if m.previous is None and m.value is not None and m.as_of in points:
+                prior_day = max((day for day in points if day < m.as_of), default=None)
+                if prior_day is not None:
+                    m.previous_as_of, m.previous = prior_day, points[prior_day]
+                    m.change = m.value - m.previous
         m.extra['history_download_failures']=failures if m.source.startswith('Treasury.gov') else []
     return metrics
 

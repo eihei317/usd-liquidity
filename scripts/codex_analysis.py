@@ -57,6 +57,10 @@ def analyze(input_path, output_path):
     directory.mkdir(parents=True)
     (directory / "model_input.json").write_bytes(raw)
     schema = strict_schema(copy.deepcopy(ANALYSIS_JSON_SCHEMA))
+    if not model_input.get("output_contract", {}).get("dominant_factor_rule"):
+        stance_schema = schema["properties"]["stance"]
+        stance_schema["properties"].pop("dominant_factor")
+        stance_schema["required"].remove("dominant_factor")
     schema["properties"]["meta"]["properties"]["model"] = {"type": "string", "enum": [MODEL]}
     for section in ("key_takeaways", "risk_flags"):
         schema["properties"][section]["items"]["properties"]["condition"] = {"type": ["string", "null"]}

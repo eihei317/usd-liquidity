@@ -5,6 +5,26 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from scripts.charts import fetch_chart_series
 from scripts.utils import normalize_fred_value
 class History(unittest.TestCase):
+    def test_treasury_history_stops_at_the_observed_year_and_compares_across_years(self):
+        from scripts.history_audit import hydrate
+        from scripts.utils import make_metric
+        def metric(day, value):
+            return make_metric('DGS5', '5-year yield', 'Treasury', (day, value), None,
+                               '%', 'daily', 'Treasury.gov Daily Par Yield Curve', 'https://home.treasury.gov',
+                               extra={'history': [{'date': day, 'value': value}]})
+        def annual(year):
+            day = '2027-01-04' if year == 2027 else f'{year}-12-31'
+            return {'DGS5': metric(day, 4.4 if year == 2027 else 4.3)}
+        with tempfile.TemporaryDirectory() as root, \
+                patch('scripts.history_audit.OUTPUT_DIR', Path(root)/'output'), \
+                patch('scripts.fetchers.fetch_treasury_par_yield_curve', side_effect=annual) as fetch:
+            hydrate([metric('2026-12-31', 4.3)])
+            self.assertEqual(max(call.args[0] for call in fetch.call_args_list), 2026)
+            current = metric('2027-01-04', 4.4)
+            hydrate([current])
+            self.assertEqual(current.previous_as_of, '2026-12-31')
+            self.assertAlmostEqual(current.change, 0.1)
+
     def test_coverage_failure_blocks_publication(self):
         from scripts.pipeline import require_history_complete
         require_history_complete({'missing':[],'treasury_failures':[]})

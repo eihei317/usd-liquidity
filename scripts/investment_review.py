@@ -35,7 +35,8 @@ METHODOLOGY_NOTE = (
     "历史价格截断或起点缺价时不把观察起点向后漂移。"
     "收益基线是同一资产、同一窗口的持有价格变化，未扣费用且不含股息，"
     "不能用它宣称择时超额收益。流动性支持或压制也不等于买卖指令。"
-    "所有已成熟样本均保留；分组不足十个样本时明确标为积累中，"
+    "所有已成熟样本均保留。按资产、期限和方法版本优先选最早到期的非重叠窗口，"
+    "再统计各判断方向的窗口数。分组不足十个非重叠窗口时标为积累中，"
     "样本充足时仍只提供描述统计，预测能力需要另行样本外检验。"
 )
 
@@ -321,21 +322,34 @@ def build_research_review(records: list, price_history: dict, as_of_bjt: str) ->
         for record in independent for asset, config in ASSETS.items() for window in config["windows"]
     ]
     grouped = defaultdict(list)
+    by_window = defaultdict(list)
     for row in observations:
-        grouped[(row["method_version"], row["asset"], row["horizon"], row["liquidity_bias"])].append(row)
+        window_key = row["method_version"], row["asset"], row["horizon"]
+        grouped[(*window_key, row["liquidity_bias"])].append(row)
+        if row["status"] == "available":
+            by_window[window_key].append(row)
+    for rows in by_window.values():
+        # Select across all bias labels so two labels cannot count the same return interval.
+        last_exit = ""
+        for row in sorted(rows, key=lambda item: (item["exit_date"], item["entry_date"])):
+            row["non_overlapping_window"] = row["entry_date"] >= last_exit
+            if row["non_overlapping_window"]:
+                last_exit = row["exit_date"]
     groups = []
     for (method, asset, horizon, bias), items in sorted(grouped.items(), key=lambda item: tuple(str(x) for x in item[0])):
         mature = [r for r in items if r["status"] == "available"]
+        non_overlapping_n = sum(r["non_overlapping_window"] for r in mature)
         mean = lambda name: round(sum(r[name] for r in mature) / len(mature), 4) if mature else None
         groups.append({
             "method_version": method, "asset": asset, "asset_name": ASSETS[asset]["name"],
             "horizon": horizon, "liquidity_bias": bias, "n": len(mature),
+            "non_overlapping_n": non_overlapping_n,
             "pending_n": sum(r["status"] == "pending" for r in items),
             "missing_price_n": sum(r["status"] == "missing_price" for r in items),
             "mean_return_pct": mean("return_pct"),
             "mean_max_drawdown_pct": mean("max_drawdown_pct"),
             "mean_max_adverse_excursion_pct": mean("max_adverse_excursion_pct"),
-            "conclusion_status": "样本不足，持续积累" if len(mature) < 10 else "仅描述统计，尚需样本外验证",
+            "conclusion_status": "样本不足，持续积累" if non_overlapping_n < 10 else "仅描述统计，尚需样本外验证",
         })
     mature_count = sum(r["status"] == "available" for r in observations)
     return {

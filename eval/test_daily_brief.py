@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.daily_brief import build_daily_brief, brief_markdown
+from scripts.analysis_validator import _validate_dominant_factor, _unfresh_fact_ids
 
 CAPTURE_META = {"generated_at_bjt": "2026-11-24 14:43:15 UTC+08:00"}
 
@@ -19,6 +20,34 @@ def comparison(mid, **changes):
 
 
 class DailyBrief(unittest.TestCase):
+    def test_primary_driver_requires_a_current_upstream_change(self):
+        key = "comparison:SOFR"
+        row = comparison("SOFR")
+        driver = {"axis": "funding_price", "kind": "边际变化", "label": "隔夜回购成本上升", "fact_ids": [key]}
+        candidate = {"stance": {"dominant_factor": driver, "one_liner": "用国债抵押借钱变贵了。"}}
+        package = {"output_contract": {"dominant_factor_rule": "required"}}
+        for changes, valid in (({}, True), ({"id": "VIXCLS"}, False), ({"status": "stale"}, False),
+                               ({"comparison_kind": "unchanged"}, False), ({"change": 0}, False)):
+            with self.subTest(changes=changes):
+                facts = {key: {**row, **changes}}
+                errors = []
+                _validate_dominant_factor(candidate, package, facts, _unfresh_fact_ids(facts), errors)
+                self.assertEqual(valid, not errors)
+        candidate["stance"]["dominant_factor"] = {"axis": "undetermined", "kind": "暂无明确主因", "label": "方向未明", "fact_ids": []}
+        errors = []
+        _validate_dominant_factor(candidate, package, {}, set(), errors)
+        self.assertEqual(errors, [])
+
+    def test_primary_driver_evidence_appears_once_on_the_brief(self):
+        row = comparison("SOFR")
+        key = row["fact_id"]
+        stance = {"dominant_factor": {"axis": "funding_price", "kind": "边际变化", "label": "隔夜回购成本上升", "fact_ids": [key]}}
+        analysis = {"meta": CAPTURE_META, "stance": stance, "investment_assessment": {"change_fact_ids": [key]}}
+        brief = build_daily_brief(analysis, {"catalog": {key: row}, "comparison_facts": [row]})
+        self.assertEqual([], brief["evidence"])
+        self.assertEqual(key, brief["dominant_factor"]["evidence"][0]["fact_id"])
+        self.assertIn("当前主因", brief_markdown(brief))
+
     def test_changed_evidence_prefers_explicit_comparisons_and_shows_its_dates(self):
         analysis = {"meta": CAPTURE_META, "key_takeaways": [
             {"fact_ids": ["derived:SOFR_ANCHOR", "comparison:BAMLH0A0HYM2"]},

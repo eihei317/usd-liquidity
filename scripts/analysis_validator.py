@@ -26,6 +26,13 @@ MODULE_LABELS = ["偏松", "中性", "偏紧", "数据不足"]
 AXIS_LABELS = ["偏松", "中性", "偏紧", "紧张", "数据不足"]
 JPY_MODULE_LABELS = MODULE_LABELS + ["数据不足"]
 
+_DRIVER_INPUTS = {
+    "funding_price": {"SOFR", "SOFR_ANCHOR", "SOFR_IORB", "SOFR_VOLUME_IMPACT", "EFFR", "OBFR",
+                      "TGCR", "BGCR", "BGCR_TGCR", "SRP_ACCEPTED", "REPO_FAILS_UST", "DCPN3M", "CP_PROXY"},
+    "liquidity_buffer": {"TGA", "TGA_FLOW", "WRESBAL", "RRPONTSYD", "RRP_BUFFER", "RRP_FLOW", "SOMA"},
+    "treasury_pricing": {"UST_AUCTION_BTC", "TBILL_AUCTION_BTC", "TBILL_AUCTION_SIZE", "TBILL_AUCTION_STRESS"},
+}
+
 _TEXT_SCHEMA: Dict[str, Any] = {"type": "string", "minLength": 1}
 _STRING_ARRAY_SCHEMA: Dict[str, Any] = {
     "type": "array",
@@ -89,6 +96,16 @@ ANALYSIS_JSON_SCHEMA: Dict[str, Any] = {
                 "confidence": {"type": "string", "enum": CONFIDENCE_LABELS},
                 "score_text": _TEXT_SCHEMA,
                 "one_liner": _TEXT_SCHEMA,
+                "dominant_factor": {
+                    "type": "object", "additionalProperties": False,
+                    "required": ["axis", "kind", "label", "fact_ids"],
+                    "properties": {
+                        "axis": {"type": "string", "enum": [*_DRIVER_INPUTS, "undetermined"]},
+                        "kind": {"type": "string", "enum": ["边际变化", "持续因素", "读数修订", "暂无明确主因"]},
+                        "label": _TEXT_SCHEMA,
+                        "fact_ids": {**_STRING_ARRAY_SCHEMA, "minItems": 0, "maxItems": 3},
+                    },
+                },
             },
         },
         "axis_assessment": {
@@ -758,6 +775,45 @@ def _unfresh_fact_ids(facts: Mapping[str, Mapping[str, Any]]) -> Set[str]:
     return unfresh
 
 
+def _validate_dominant_factor(candidate, package, facts, unfresh, errors):
+    stance = candidate.get("stance") or {}
+    if not isinstance(stance, dict):
+        return
+    required = (package.get("output_contract") or {}).get("dominant_factor_rule")
+    driver = stance.get("dominant_factor")
+    path = "$.stance.dominant_factor"
+    if driver is None:
+        if required:
+            errors.append(f"{path}: 主因需明确填写，证据不足时用暂无明确主因。")
+        return
+    if not isinstance(driver, dict):
+        return  # The schema check reports the invalid type.
+    headline, label = stance.get("one_liner"), driver.get("label")
+    if isinstance(headline, str) and (len(headline.strip()) > 110 or "\n" in headline.strip()):
+        errors.append("$.stance.one_liner: 首页结论限一段、110字。")
+    if isinstance(label, str) and (len(label.strip()) > 24 or "\n" in label.strip()):
+        errors.append(f"{path}.label: 用24字以内给主因起一个具体名字。")
+    axis, kind, refs = driver.get("axis"), driver.get("kind"), driver.get("fact_ids")
+    if not isinstance(refs, list) or not isinstance(axis, str):
+        return
+    if axis == "undetermined" or kind == "暂无明确主因":
+        if (axis, kind, refs) != ("undetermined", "暂无明确主因", []):
+            errors.append(f"{path}: 暂无明确主因时，axis 用 undetermined，fact_ids 留空。")
+        return
+    valid = [facts[fid] for fid in refs if isinstance(fid, str) and fid in facts and fid not in unfresh
+             and _finite_number(facts[fid].get("value")) and isinstance(facts[fid].get("as_of"), str)
+             and _parse_date(facts[fid]["as_of"]) is not None]
+    if not refs or len(valid) != len(refs):
+        errors.append(f"{path}.fact_ids: 每条依据须在本期事实包内，有日期、数值且来源有效。")
+    upstream = [row for row in valid if row.get("id") in _DRIVER_INPUTS.get(axis, set())]
+    if not upstream:
+        errors.append(f"{path}.fact_ids: 至少一条须直接支持所选资金渠道。估值、股价、波动率等只能在其他栏目作解释或佐证。")
+    expected_comparison = {"边际变化": "new_observation", "读数修订": "revision_same_observation_date"}.get(kind)
+    if expected_comparison and not any(row.get("comparison_kind") == expected_comparison
+            and _finite_number(row.get("change")) and row["change"] != 0 for row in upstream):
+        errors.append(f"{path}: {kind}须引用类型匹配、数值发生改变的同渠道 comparison 事实。")
+
+
 def _risk_is_funding_pressure(risk: Mapping[str, Any]) -> bool:
     identifiers: List[str] = []
     for key in ("fact_ids", "related_indicators"):
@@ -793,7 +849,7 @@ def _p0_roots(fid, facts, ancestors=frozenset()):
     return set.union(*leaves) if all(leaves) else set()
 
 
-def _p0_number(value):
+def _finite_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
@@ -817,7 +873,7 @@ def _p0_observation(fid, facts, cited, cutoff):
         return None
     roots = _p0_roots(fid, facts)
     value = fact.get("value")
-    if not roots or not _p0_number(value):
+    if not roots or not _finite_number(value):
         return None
     if fid in _P0_BENCHMARKS:
         for benchmark in _P0_BENCHMARKS[fid]:
@@ -825,7 +881,7 @@ def _p0_observation(fid, facts, cited, cutoff):
                 continue
             anchor = facts[benchmark]
             if (anchor.get("as_of") == end and anchor.get("unit") == fact.get("unit") == "%"
-                    and _p0_number(anchor.get("value")) and value > anchor["value"]):
+                    and _finite_number(anchor.get("value")) and value > anchor["value"]):
                 return ("funding", start, end, n, roots | {benchmark}, True)
         return None
     if len(roots) != 1:
@@ -844,7 +900,7 @@ def _p0_observation(fid, facts, cited, cutoff):
     previous = fact.get("previous")
     if mechanism == "auction" and fid.startswith("metric:") and fact.get("unit") in {"x", "ratio"} and 0 <= value < 1:
         return (mechanism, None, end, 1, roots, True)
-    if not start or not _p0_number(previous):
+    if not start or not _finite_number(previous):
         return None
     change = value - previous
     if mechanism in {"equities", "crypto", "auction"}:
@@ -1134,7 +1190,9 @@ def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     _validate_option_claims(candidate, model_input, facts, errors)
     if model_input.get("research_version") == "3.5":
         _validate_cds_claims(candidate, facts, errors)
-    errors.extend(validate_investment(candidate, model_input, facts, _unfresh_fact_ids(facts)))
+    unfresh = _unfresh_fact_ids(facts)
+    _validate_dominant_factor(candidate, model_input, facts, unfresh, errors)
+    errors.extend(validate_investment(candidate, model_input, facts, unfresh))
     return errors
 
 

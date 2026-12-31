@@ -49,7 +49,7 @@ function renderDailyBrief(analysis) {
     comparison: research.change_summary, watch: research.next_checks?.[0],
     assets: [["equities", "美股"], ["bitcoin", "BTC"]].filter(([key]) => research[key]).map(([key, name]) => ({
       name, bias: research[key].liquidity_bias, horizon: research[key].horizon,
-      confidence: research[key].confidence, summary: research[key].summary
+      confidence: research[key].confidence, summary: research[key].summary, invalidation: research[key].invalidation
     })),
     alerts: (analysis.risk_flags || []).filter(risk => risk.priority === "P0")
       .map(risk => risk.text + (risk.condition ? " 触发条件：" + risk.condition : ""))
@@ -59,7 +59,17 @@ function renderDailyBrief(analysis) {
   if (brief.stance) heading.appendChild(el("strong", "", brief.stance));
   if (brief.confidence) heading.appendChild(el("span", "confidence", "置信度" + brief.confidence));
   root.appendChild(heading);
+  const driver = brief.dominant_factor;
+  if (driver?.label) {
+    const label = driver.kind === "暂无明确主因" ? driver.kind : driver.label + " · " + driver.kind;
+    root.appendChild(el("p", "brief-asset-meta", "当前主因 · " + label));
+  }
   root.appendChild(el("p", "brief-headline", brief.headline || "本期缺少总判断。"));
+  if (driver?.evidence?.length) {
+    const list = el("ul", "brief-evidence");
+    driver.evidence.forEach(item => list.appendChild(el("li", "", item.text)));
+    root.appendChild(list);
+  }
   for (const alert of brief.alerts || []) root.appendChild(el("p", "brief-alert", "优先关注 · " + alert));
   if (brief.comparison) {
     root.append(el("h3", "", "比上次有什么变化"), el("p", "", brief.comparison));
@@ -75,6 +85,8 @@ function renderDailyBrief(analysis) {
       const block = el("section", "");
       const context = [asset.bias, asset.horizon, asset.confidence && "置信度" + asset.confidence].filter(Boolean);
       block.append(el("h3", "", asset.name), el("p", "brief-asset-meta", context.join(" · ")), el("p", "", asset.summary));
+      const condition = asset.invalidation || research[asset.name === "美股" ? "equities" : "bitcoin"]?.invalidation;
+      if (condition) block.appendChild(el("p", "brief-invalidation", "改判条件 · " + condition));
       grid.appendChild(block);
     });
     root.appendChild(grid);
@@ -560,6 +572,16 @@ function renderResearchReview(review = window.RESEARCH_REVIEW || {}) {
   if (!rows.length) return;
   const statusLabels = {pending: "等待观察", collecting: "积累中", complete: "已完成", completed: "已完成", matured: "已完成", available: "已完成", missing: "缺少价格", missing_price: "缺少价格", insufficient_data: "价格不足"};
   const assetLabels = {equities: "美股", bitcoin: "BTC", SP500: "标普500", NASDAQCOM: "纳斯达克综合", CBBTCUSD: "BTC"};
+  const groups = (review.groups || []).filter(group => group.n > 0 && Number.isInteger(group.non_overlapping_n));
+  if (groups.length) {
+    const coverage = el("details", "investment-refs");
+    coverage.append(el("summary", "", "样本有多少个不重叠的窗口"), investmentTable(
+      ["方法版本", "资产", "期限", "流动性判断", "已完成", "不重叠窗口"], groups.map(group => [
+        group.method_version, group.asset_name, group.horizon, group.liquidity_bias,
+        String(group.n), String(group.non_overlapping_n)
+      ])));
+    root.appendChild(coverage);
+  }
   root.appendChild(el("p", "investment-review-note", "基准为同一资产、同一观察窗口的持有价格变化，不是策略超额收益。最大回撤从窗口内高点计算，最大不利变动相对观察起点计算。"));
   root.appendChild(investmentTable(["判断发布时间", "资产", "原始流动性判断", "观察窗口", "状态", "区间收益", "最大回撤", "最大不利变动", "同资产持有基准"], rows.map(row => [
     row.published_at_bjt || row.run_id || "未知",

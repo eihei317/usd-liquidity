@@ -155,7 +155,7 @@ def fetch_treasury_par_yield_curve(year=None) -> Dict[str, Any]:
     try:
         text = http_get_text(url, timeout=15, retries=2)
         rows = [r for r in csv.reader(io.StringIO(text)) if r and any(c.strip() for c in r)]
-        if len(rows) < 3:
+        if len(rows) < 2:
             return {}
         header = [h.strip().strip('"') for h in rows[0]]
         col_map = {"1 Yr": "DGS1", "2 Yr": "DGS2", "3 Yr": "DGS3",

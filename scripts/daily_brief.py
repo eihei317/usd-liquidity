@@ -77,12 +77,23 @@ def build_daily_brief(analysis, investment):
         asset = research.get(key)
         if asset:
             assets.append({"name": name, "bias": asset.get("liquidity_bias", ""), "horizon": asset.get("horizon", ""),
-                           "confidence": asset.get("confidence", ""), "summary": asset.get("summary", "")})
+                           "confidence": asset.get("confidence", ""), "summary": asset.get("summary", ""),
+                           "invalidation": asset.get("invalidation", "")})
+    driver = stance.get("dominant_factor") or {}
+    lead = None
+    if driver:
+        lead = {"label": driver.get("label"), "kind": driver.get("kind"), "evidence": [
+            {"fact_id": key, "text": format_fact_evidence(catalog[key])}
+            for key in driver.get("fact_ids", []) if key in catalog
+        ]}
+    shown = {item["fact_id"] for item in (lead or {}).get("evidence", [])}
+    evidence = [item for item in _brief_evidence(analysis, research, catalog, usable) if item["fact_id"] not in shown]
     return {
         "date": generated,
         "stance": stance.get("label", ""), "confidence": stance.get("confidence", ""),
         "headline": stance.get("one_liner") or stance.get("summary", ""),
-        "comparison": comparison, "evidence": _brief_evidence(analysis, research, catalog, usable), "assets": assets,
+        "dominant_factor": lead,
+        "comparison": comparison, "evidence": evidence, "assets": assets,
         "watch": next(iter(research.get("next_checks") or []), ""),
         "alerts": [row["text"] + (" 触发条件：" + row["condition"] if row.get("condition") else "")
                    for row in analysis.get("risk_flags", []) if row.get("priority") == "P0" and row.get("text")],
@@ -92,7 +103,14 @@ def build_daily_brief(analysis, investment):
 def brief_markdown(brief):
     heading = "美元流动性日报" + (" · " + brief["stance"] if brief["stance"] else "")
     date = " · ".join(filter(None, [brief["date"], "置信度" + brief["confidence"] if brief["confidence"] else ""]))
-    lines = ["# " + heading, "", date, "", brief["headline"]]
+    lines = ["# " + heading, "", date]
+    lead = brief.get("dominant_factor")
+    if lead and lead.get("label"):
+        label = lead["kind"] if lead["kind"] == "暂无明确主因" else lead["label"] + " · " + lead["kind"]
+        lines += ["", "**当前主因** " + label]
+    lines += ["", brief["headline"]]
+    if lead and lead["evidence"]:
+        lines += ["", *("- " + item["text"] for item in lead["evidence"])]
     if brief["alerts"]:
         lines += ["", "## 当前风险", "", *("- " + alert for alert in brief["alerts"])]
     lines += ["", "## 比上次有什么变化", "", brief["comparison"]]
@@ -103,6 +121,8 @@ def brief_markdown(brief):
         for asset in brief["assets"]:
             context = "，".join(filter(None, [asset["horizon"], asset["bias"], "置信度" + asset["confidence"] if asset["confidence"] else ""]))
             lines.append(f"- **{asset['name']}**{'（' + context + '）' if context else ''}{asset['summary']}")
+            if asset.get("invalidation"):
+                lines.append(f"  改判条件：{asset['invalidation']}")
     if brief["watch"]:
         lines += ["", "## 接下来观察", "", brief["watch"]]
     lines += ["", "[查看完整看板、趋势、判断失效条件与历史覆盖](dashboard.html)"]

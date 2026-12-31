@@ -1187,6 +1187,7 @@ h1 {
 .brief-assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 24px; }
 .brief-assets section { border-top: 1px solid var(--border); }
 .brief-asset-meta { margin-bottom: 4px; color: var(--accent); }
+.brief-invalidation { margin-top: 8px; font-size: 0.9em; }
 .report-details { margin-top: 16px; }
 .options-panel { display: grid; gap: 14px; }
 .options-panel:empty, .options-section:not(:has(.options-row, #options-charts > *)) { display: none; }
