@@ -1,6 +1,7 @@
 """Windows local deployment launcher; no external services are exposed."""
 from pathlib import Path
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -14,28 +15,65 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 HOST, PORT = "127.0.0.1", 8790
 URL = f"http://{HOST}:{PORT}"
+INDEX = "/frontend/usd-liquidity-monitor/index.html"
 ALLOWED = {
     "/frontend/usd-liquidity-monitor/" + name
-    for name in ("index.html", "styles.css", "app.js", "data.js", "chart.min.js",
+    for name in ("styles.css", "app.js", "data.js", "chart.min.js",
                  "dashboard_data.json", "analysis.json")
 } | {"/output/latest/dashboard_data.json", "/output/latest/analysis.json"}
+
+def published_artifact(output, name):
+    """Verify the selected immutable file before returning it to a local browser."""
+    pointer = json.loads((output / "current.json").read_text(encoding="utf-8"))
+    run = output / pointer["directory"]
+    raw = (run / "manifest.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != pointer["manifest_sha256"]:
+        raise ValueError("Dashboard manifest verification failed")
+    manifest = json.loads(raw)
+    if manifest["run_id"] != pointer["run_id"] or run.name != pointer["run_id"]:
+        raise ValueError("Dashboard version mismatch")
+    files = manifest["files"]
+    if name == "dashboard.local.html" and name not in files:
+        name = "dashboard.html"  # Older runs had only a portable page.
+    payload = (run / name).read_bytes()
+    if hashlib.sha256(payload).hexdigest() != files[name]:
+        raise ValueError("Dashboard verification failed")
+    return run, payload
+
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def send_dashboard(self):
+        try:
+            _, page = published_artifact(ROOT / "output", "dashboard.local.html")
+        except (KeyError, OSError, ValueError):
+            self.send_error(503, "No verified dashboard is available")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(page)
+
     def do_GET(self):
         from urllib.parse import urlsplit
         path = urlsplit(self.path).path
+        if path == INDEX:
+            return self.send_dashboard()
         if path == "/output/current_bundle.json":
-            pointer=ROOT/"output/current.json"
-            if not pointer.exists():
-                self.send_error(503,"No completed coordinated run");return
-            selected=json.loads(pointer.read_text(encoding="utf-8"))
-            bundle=ROOT/"output"/selected["directory"]/"bundle.json"
-            payload=json.loads(bundle.read_text(encoding="utf-8"))
+            try:
+                run, raw = published_artifact(ROOT / "output", "bundle.json")
+                payload = json.loads(raw)
+                if payload["run_id"] != run.name:
+                    raise ValueError("Bundle version mismatch")
+            except (KeyError, OSError, ValueError):
+                self.send_error(503, "No verified bundle is available")
+                return
             from scripts.squeeze_gex import DB_NAME as GEX_DB_NAME, add_to_local_dashboard
-            add_to_local_dashboard(payload['dashboard'], bundle.parent/'work/output'/GEX_DB_NAME)
+            add_to_local_dashboard(payload['dashboard'], run/'work/output'/GEX_DB_NAME)
             if "daily_brief" not in payload:
                 from scripts.daily_brief import build_daily_brief
                 payload["daily_brief"] = build_daily_brief(payload["analysis"], payload.get("investment_facts", {}))
@@ -54,7 +92,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if path == "/":
             self.send_response(302)
-            self.send_header("Location", "/frontend/usd-liquidity-monitor/index.html")
+            self.send_header("Location", INDEX)
             self.end_headers()
             return
         if path not in ALLOWED:
@@ -64,7 +102,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_HEAD(self):
         from urllib.parse import urlsplit
-        if urlsplit(self.path).path not in ALLOWED:
+        path = urlsplit(self.path).path
+        if path == INDEX:
+            return self.send_dashboard()
+        if path not in ALLOWED:
             self.send_error(404)
             return
         super().do_HEAD()

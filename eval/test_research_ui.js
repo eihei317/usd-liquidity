@@ -229,6 +229,9 @@ async function main() {
   context.fetch = async () => ({ok: true, json: async () => bundle});
   const loaded = await context.loadJson("/output/latest/dashboard_data.json");
   assert.equal(loaded, bundle.dashboard);
+  context.window.DASHBOARD_RUN_ID = "another-run";
+  await assert.rejects(context.loadJson("/output/latest/dashboard_data.json"), /发布版本已切换/);
+  delete context.window.DASHBOARD_RUN_ID;
   assert.equal(context.window.INVESTMENT_FACTS, facts);
   assert.equal(context.window.RESEARCH_REVIEW, bundle.research_review);
   context.renderOptions();

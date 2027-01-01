@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'eval'))
 from scripts import pipeline
+from scripts.render_dashboard import render_dashboard, verify_current
+from local_app import published_artifact
 from scripts.investment_contract import focus_assets
 from scripts.analysis_validator import _collect_facts, materialize_evidence, validate_analysis
 from test_investment_contract import sample_assessment
@@ -125,11 +127,26 @@ class Publication(unittest.TestCase):
         self.assertIn('id="daily-brief"', offline)
         self.assertNotIn('src="./app.js', offline)
         self.assertNotIn('href="./styles.css', offline)
+        output = self.root / 'output'
+        self.assertEqual(pointer['run_id'], verify_current(output))
+        _, local = published_artifact(output, 'dashboard.local.html')
+        self.assertIn(('window.DASHBOARD_RUN_ID="' + pointer['run_id'] + '"').encode(), local)
+        self.assertNotIn(b'window.STANDALONE_REPORT=true', local)
+        self.assertNotIn(b'src="./data.js', local)
+        self.assertEqual(bundle, json.loads(published_artifact(output, 'bundle.json')[1]))
+        with self.assertRaises(ValueError):
+            render_dashboard(directory)
         brief = (directory / 'brief.md').read_text(encoding='utf-8')
         self.assertIn('失效条件', brief)
         self.assertIn('(dashboard.html)', brief)
         self.assertIn(bundle['daily_brief']['headline'], brief)
         self.assertNotIn('"benchmark_return_pct"', brief)
+        # Tamper only with this test's disposable mock run.
+        (directory / 'dashboard.local.html').write_bytes(local + b'<!-- tampered -->')
+        with self.assertRaises(ValueError):
+            published_artifact(output, 'dashboard.local.html')
+        with self.assertRaises(ValueError):
+            verify_current(output)
 
     def test_failed_next_run_keeps_published_pointer(self):
         self.run_pipeline()

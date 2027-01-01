@@ -392,16 +392,8 @@ def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
             bundle={'run_id':rid,'input_sha256':digest,'dashboard':dashboard,'analysis':analysis,'investment_facts':investment,'research_review':review,'daily_brief':daily_brief}
             atomic(dest/'bundle.json',bundle)
             (dest/'brief.md').write_text(brief_markdown(daily_brief),encoding='utf-8')
-            front=work/'frontend/usd-liquidity-monitor'
-            def safe_json(value):return json.dumps(value,ensure_ascii=False).replace('<','\\u003c')
-            inline='window.STANDALONE_REPORT=true;window.DASHBOARD_DATA='+safe_json(dashboard)+';window.ANALYSIS_DATA='+safe_json(analysis)+';window.INVESTMENT_FACTS='+safe_json(investment)+';window.RESEARCH_REVIEW='+safe_json(review)+';window.DAILY_BRIEF='+safe_json(daily_brief)+';'
-            (front/'data.js').write_text(inline,encoding='utf-8')
-            html=(front/'index.html').read_text(encoding='utf-8')
-            import re
-            html=re.sub(r'<link[^>]+href=["\'](?:\./)?styles\.css(?:\?[^"\']*)?["\'][^>]*>',lambda m:'<style>'+(front/'styles.css').read_text(encoding='utf-8')+'</style>',html)
-            for name in ('chart.min.js','data.js','app.js'):
-                html=re.sub(r'<script[^>]+src=["\'](?:\./)?'+re.escape(name)+r'[^"\']*["\'][^>]*>\s*</script>',lambda m:'<script>'+(front/name).read_text(encoding='utf-8').replace('</script','<' + chr(92) + '/script')+'</script>',html)
-            (dest/'dashboard.html').write_text(html,encoding='utf-8')
+            from scripts.render_dashboard import render_dashboard
+            render_dashboard(dest)
             files={str(q.relative_to(dest)):hashlib.sha256(q.read_bytes()).hexdigest() for q in dest.rglob('*') if q.is_file()}
             atomic(dest/'manifest.json',{'run_id':rid,'input_sha256':digest,'method_version':package.get('research_version','2.0'),'previous_run_id':current['run_id'] if current else None,'files':files})
             if (ROOT/'github_sync.json').exists():
