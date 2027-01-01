@@ -3,49 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>美元流动性 · 美股与 BTC 投资研究</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=20261030-investment">
+  <title>美元流动性监测 · 美股与 BTC</title>
+  <link rel="stylesheet" href="./styles.css?v=20270101-overview">
   <script src="./chart.min.js?v=20260515"></script>
 </head>
 <body>
-  <div class="page-shell">
-    <header class="topbar" aria-label="页面头部">
-      <div>
-        <p class="eyebrow">USD LIQUIDITY MONITOR</p>
-        <h1>美元流动性与风险资产</h1>
-        <p class="subtitle" id="page-subtitle">观察未来几周到几个月，美股与 BTC 面临的流动性环境。</p>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="#overview" aria-label="美元流动性监测首页">
+        <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#0a4346"/>
+          <path d="M7 25V15l5-3v13Z" fill="#83e0cc"/>
+          <path d="M15 25V11l5-3v17Z" fill="#fff"/>
+          <path d="M23 25V16l5-3v12Z" fill="#41bdb1"/>
+        </svg>
+        美元流动性监测
+      </a>
+      <nav id="main-nav" aria-label="研究栏目">
+        <a href="#overview" aria-current="page" aria-label="研究概览"><span>研究</span>概览</a>
+        <a href="#radar" aria-label="交易雷达"><span>交易</span>雷达</a>
+        <a href="#assets" aria-label="资产研究">资产<span>研究</span></a>
+        <a href="#options" aria-label="期权与信用">期权<span>与</span>信用</a>
+        <a href="#charts" aria-label="历史图表"><span>历史</span>图表</a>
+        <a href="#archive" aria-label="复盘与数据">复盘<span>与数据</span></a>
+      </nav>
+      <button type="button" class="download" id="download" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载简报
+      </button>
+    </div>
+  </header>
+  <main class="page-shell">
+    <div class="page-info">
+      <div class="page-name"><h1 id="page-heading">流动性日报</h1><span id="report-mode" hidden></span></div>
+      <div class="report-dates">
+        <span id="data-as-of"></span><span id="generated-at"></span>
+        <a href="#quality" id="coverage-jump" hidden></a>
       </div>
-      <div class="topbar-meta">
-        <span id="generated-at">更新时间：--</span>
-        <span id="data-as-of">数据日期：--</span>
-      </div>
-    </header>
+    </div>
+    <p id="attempt-message" role="status" hidden></p>
+    <section data-page="overview" aria-label="研究概览">
+      <article id="daily-brief" class="daily-brief" aria-live="polite"></article>
+      <h2 class="subheading">资金面解读</h2>
 
-    <main>
-      <details class="report-fold lead-fold" open>
-        <summary id="brief-title">今日结论</summary>
-        <article id="daily-brief" class="card daily-brief" aria-live="polite"></article>
-      </details>
-
-      <details class="report-fold" id="linkage-section" hidden>
-        <summary>标普 500 与哪些因素联动最强 · 每周</summary>
-        <div id="equity-linkage" class="card linkage-panel"></div>
-      </details>
-      <details class="report-fold" id="btc-linkage-section" hidden>
-        <summary>BTC 与哪些因素联动最强 · 每周</summary>
-        <div id="btc-linkage" class="card linkage-panel"></div>
-      </details>
-      <details class="report-fold" id="investment-section">
-        <summary id="investment-title">美股与 BTC 的中期判断</summary>
-        <div id="investment-assessment" aria-live="polite"></div>
-      </details>
-      <details class="report-fold">
-        <summary>三种情景与触发条件</summary>
-        <div id="scenario-assessment"></div>
-      </details>
       <details class="report-fold">
         <summary id="takeaways-title">关键变化与风险信号</summary>
         <div id="key-signals" class="key-signals"></div>
@@ -70,20 +69,8 @@
         <summary id="full-analysis-title">美债、日元套利与其他分析</summary>
         <div id="full-analysis-content" class="card full-analysis"></div>
       </details>
-
-      <details class="report-fold options-section">
-        <summary id="options-title">美股期权与 Gamma</summary>
-        <article class="card options-panel" id="options-panel" aria-live="polite"></article>
-        <div id="options-charts" class="chart-grid options-charts"></div>
-      </details>
-      <details class="report-fold" id="cds-section" hidden>
-        <summary id="cds-title">AI 相关企业的五年期 CDS</summary>
-        <article id="cds-panel" class="card options-panel"></article>
-        <details class="card report-details">
-          <summary>各公司历史成交</summary>
-          <div id="cds-charts" class="chart-grid options-charts"></div>
-        </details>
-      </details>
+    </section>
+    <section data-page="radar" aria-label="交易雷达" hidden>
       <details class="report-fold">
         <summary id="radar-title">日常交易雷达</summary>
         <article class="card radar-card" id="trading-radar"></article>
@@ -97,6 +84,45 @@
         <article class="card auction-card" id="upcoming-auctions"></article>
       </details>
       <details class="report-fold">
+        <summary id="indicator-title">核心指标与观测日期</summary>
+        <div id="indicator-groups" class="indicator-groups"></div>
+      </details>
+    </section>
+    <section data-page="assets" aria-label="资产研究" hidden>
+      <details class="report-fold" id="investment-section">
+        <summary id="investment-title">美股与 BTC 的中期判断</summary>
+        <div id="investment-assessment" aria-live="polite"></div>
+      </details>
+      <details class="report-fold">
+        <summary>三种情景与触发条件</summary>
+        <div id="scenario-assessment"></div>
+      </details>
+      <details class="report-fold" id="linkage-section" hidden>
+        <summary>标普 500 与哪些因素联动最强 · 每周</summary>
+        <div id="equity-linkage" class="card linkage-panel"></div>
+      </details>
+      <details class="report-fold" id="btc-linkage-section" hidden>
+        <summary>BTC 与哪些因素联动最强 · 每周</summary>
+        <div id="btc-linkage" class="card linkage-panel"></div>
+      </details>
+    </section>
+    <section data-page="options" aria-label="期权与信用" hidden>
+      <details class="report-fold options-section">
+        <summary id="options-title">美股期权与 Gamma</summary>
+        <article class="card options-panel" id="options-panel" aria-live="polite"></article>
+        <div id="options-charts" class="chart-grid options-charts"></div>
+      </details>
+      <details class="report-fold" id="cds-section" hidden>
+        <summary id="cds-title">AI 相关企业的五年期 CDS</summary>
+        <article id="cds-panel" class="card options-panel"></article>
+        <details class="card report-details">
+          <summary>各公司历史成交</summary>
+          <div id="cds-charts" class="chart-grid options-charts"></div>
+        </details>
+      </details>
+    </section>
+    <section data-page="charts" aria-label="历史图表" hidden>
+      <details class="report-fold">
         <summary id="chart-title">最近一月的核心图表</summary>
         <div id="charts-core" class="chart-grid"></div>
       </details>
@@ -104,22 +130,24 @@
         <summary>其他历史图表</summary>
         <div id="charts-background" class="chart-grid"></div>
       </details>
-      <details class="report-fold">
-        <summary id="indicator-title">核心指标与观测日期</summary>
-        <div id="indicator-groups" class="indicator-groups"></div>
-      </details>
+    </section>
+    <section data-page="archive" aria-label="复盘与数据" hidden>
       <details class="report-fold">
         <summary>历次判断与后续表现</summary>
         <div id="research-review" class="card investment-review"></div>
       </details>
-      <details class="report-fold">
+      <details class="report-fold" id="quality-section">
         <summary id="quality-title">数据质量与历史缺口</summary>
         <div id="data-quality" class="quality-content card"></div>
       </details>
-    </main>
-  </div>
-
+    </section>
+    <footer class="page-footer"><span>美元流动性监测 · 投资研究</span><span>观测日因数据源而异。历史回补可能包含修订，研究判断仅供参考。</span></footer>
+  </main>
+  <dialog id="reader" aria-labelledby="reader-title">
+    <div class="reader-top"><h2 id="reader-title"></h2><form method="dialog"><button aria-label="关闭" class="reader-close">×</button></form></div>
+    <div id="reader-body"></div>
+  </dialog>
   <script src="./data.js?v=20260814"></script>
-  <script src="./app.js?v=20261215-cds"></script>
+  <script src="./app.js?v=20270101-overview"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ const DATA_URLS = {
   analysis: "/output/latest/analysis.json"
 };
 
-const chartColors = ["#4d6b8a", "#b85c45", "#7b8f5a", "#7d5f93", "#c38336", "#2f7d55"];
+const chartColors = ["#087f79", "#3869c2", "#c86322", "#8555aa", "#b53a61", "#527432"];
 let chartInstances = [];
 
 function el(tag, className, text) {
@@ -33,12 +33,303 @@ async function loadJson(url) {
   return url === DATA_URLS.dashboard ? bundle.dashboard : bundle.analysis;
 }
 
-function renderMeta(dashboard) {
-  document.getElementById("generated-at").textContent = `采集时间：${dashboard.meta?.generated_at_bjt || "--"}`;
-  if(window.__attemptStatus?.status==="failed") document.getElementById("generated-at").textContent += "；最近更新失败，当前展示上次成功结果";
-  document.getElementById("data-as-of").textContent = `数据日期：${dashboard.meta?.data_as_of || "--"}`;
-  document.getElementById("page-subtitle").textContent = "观察未来几周到几个月，美股与 BTC 面临的流动性环境。";
+const PAGE_NAMES = {
+  overview: "流动性日报", radar: "交易雷达", assets: "资产研究",
+  options: "期权与信用", charts: "历史图表", archive: "复盘与数据"
+};
+
+function glyph(name) {
+  const icons = {
+    pulse: "M2 12h5l3-8 4 16 3-8h5",
+    arrow: "M4 12h15m-6-6 6 6-6 6",
+    calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4m8-4v4M3 10h18",
+    change: "M4 8h16l-4-4M20 16H4l4 4",
+    watch: "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0ZM12 2v4m0 12v4M2 12h4m12 0h4M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z",
+    stock: "M3 4v16h18M6 15l5-6 4 3 6-8M16 4h5v5",
+    trend: "M4 18v-5m5 5V6m5 12V9m5 9V3",
+    bitcoin: "M7 6h7a3 3 0 1 1 0 6H9m1 0h5a3 3 0 1 1 0 6H7m2-12v12m2-15v3m3-3v3m-3 12v3m3-3v3"
+  };
+  const span = el("span", "glyph");
+  if (!document.createElementNS) return span;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", icons[name]);
+  svg.append(path);
+  span.append(svg);
+  return span;
 }
+
+function renderMeta(dashboard) {
+  const stamp = dashboard.meta?.generated_at_bjt || "";
+  const time = stamp.match(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)/);
+  const gen = document.getElementById("generated-at");
+  gen.textContent = "采集于 " + (time ? time[1] + " " + time[2] + " 北京时间" : stamp || "—");
+  gen.title = stamp;
+  document.getElementById("data-as-of").replaceChildren(glyph("calendar"), "数据截至 " + (dashboard.meta?.data_as_of || "—"));
+  const audit = dashboard.history_coverage;
+  const link = document.getElementById("coverage-jump");
+  if (Array.isArray(audit?.missing)) {
+    link.hidden = false;
+    link.textContent = audit.missing.length ? audit.missing.length + " 项历史缺口" : "历史覆盖";
+    link.classList.toggle("with-gap", audit.missing.length > 0);
+    link.title = "查看数据质量与全部历史序列";
+  }
+  const mode = document.getElementById("report-mode");
+  mode.hidden = !window.DAILY_BRIEF?.reanalyzed;
+  mode.textContent = "快照重分析";
+  mode.title = "使用已采集数据重新分析，变化与上一个采集时点比较";
+  const status = window.__attemptStatus?.status;
+  const note = document.getElementById("attempt-message");
+  if (status === "failed" || status === "running") {
+    note.hidden = false;
+    note.textContent = (status === "failed" ? "最近更新失败" : "最新一批数据正在处理") + "，当前展示上次完整发布的研究结果。";
+  }
+}
+
+function setupPages() {
+  const nav = document.getElementById("main-nav");
+  const panels = [...document.querySelectorAll("[data-page]")];
+  const opened = new Set();
+  function show() {
+    const hash = location.hash.slice(1);
+    const quality = hash === "quality";
+    const page = quality ? "archive" : Object.hasOwn(PAGE_NAMES, hash) ? hash : "overview";
+    const name = PAGE_NAMES[page];
+    document.getElementById("page-heading").textContent = name;
+    document.title = name + " · 美元流动性监测";
+    for (const link of nav.children) {
+      if (link.hash === "#" + page) {
+        link.setAttribute("aria-current", "page");
+        nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2;
+      } else link.removeAttribute("aria-current");
+    }
+    for (const panel of panels) panel.hidden = panel.dataset.page !== page;
+    const active = panels.find(panel => !panel.hidden);
+    const fold = quality ? document.getElementById("quality-section") : active.querySelector(".report-fold:not([hidden])");
+    if (fold && (quality || (page !== "overview" && !opened.has(page)))) fold.open = true;
+    if (!quality) opened.add(page);
+    window.scrollTo(0, 0);
+    if (quality) fold.scrollIntoView({block: "start"});
+    requestAnimationFrame(() => {
+      for (const chart of chartInstances) if (chart.canvas?.offsetWidth) chart.resize();
+      if (overviewChart?.canvas?.offsetWidth) overviewChart.resize();
+    });
+  }
+  window.addEventListener("hashchange", show);
+  document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener("click", () => {
+    if (link.hash === location.hash) show();
+  }));
+  show();
+}
+
+// Export only text from the published brief, never local-only indicators or raw objects.
+function setupDownload(brief) {
+  const button = document.getElementById("download");
+  if (!button || !brief.headline) return;
+  button.disabled = false;
+  button.onclick = () => {
+    const lines = ["美元流动性日报 · " + (brief.stance || "数据不足"), brief.date,
+      brief.reanalyzed && "使用已采集数据重新分析，变化与上一个采集时点比较。",
+      brief.confidence && "置信度 " + brief.confidence, brief.headline, brief.explanation,
+      brief.dominant_factor?.label, ...(brief.alerts || []), "与上期相比", brief.comparison, brief.follow_up?.text];
+    const appendEvidence = rows => (rows || []).forEach(row => lines.push(row.text, row.context));
+    appendEvidence(brief.dominant_factor?.evidence);
+    appendEvidence(brief.cross_checks);
+    appendEvidence(brief.evidence);
+    for (const asset of brief.assets || []) {
+      lines.push([asset.name, asset.bias, asset.horizon, asset.confidence && "置信度 " + asset.confidence].filter(Boolean).join(" · "),
+        asset.summary, asset.invalidation);
+    }
+    for (const focus of [brief.market_focus, brief.btc_focus]) {
+      if (focus) { lines.push(focus.label, focus.scope, focus.reason, focus.recheck); appendEvidence(focus.evidence); }
+    }
+    lines.push("下次看什么", brief.watch);
+    appendEvidence(brief.watch_evidence);
+    lines.push("研究资料仅供参考，历史补录不代表当时可见版本。");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + lines.filter(Boolean).join("\r\n\r\n")], {type:"text/plain;charset=utf-8"}));
+    const a = el("a");
+    a.href = url;
+    a.download = "美元流动性日报-" + (brief.date || "当前快照").slice(0,10) + ".txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+}
+
+function readerLink(root, label, title, content) {
+  const button = el("button", "read-more", label);
+  button.type = "button";
+  button.appendChild(glyph("arrow"));
+  content.hidden = true;
+  button.addEventListener("click", () => {
+    const dialog = document.getElementById("reader");
+    const body = document.getElementById("reader-body");
+    document.getElementById("reader-title").textContent = title;
+    const copy = content.cloneNode(true);
+    copy.hidden = false;
+    copy.querySelectorAll(".brief-sources").forEach(d => { d.open = true; });
+    body.replaceChildren(copy);
+    dialog.showModal();
+    body.scrollTop = 0;
+  });
+  root.append(button, content);
+}
+
+let overviewChart;
+
+// Plot the exact daily values already in this bundle. A missing point breaks the line.
+function overviewMetrics(dashboard) {
+  const settings = [
+    ["anchor_spreads_30d", "SOFR_ANCHOR", "回购溢价", "SOFR − IORB", "bp", 1],
+    ["real_yields_30d", "DFII5", "实际利率", "5 年期 TIPS 实际收益率", "%", 2],
+    ["credit_oas_30d", "BAMLH0A0HYM2", "信用利差", "高收益债 OAS", "%", 2],
+    ["risk_appetite_30d", "VIXCLS", "VIX", "标普 500 隐含波动率", "点", 2],
+    ["options_squeezemetrics_daily_gex", "option:SP500:squeezemetrics_daily_gex", "GEX", "标普 500 日频 GEX · 模型估计", "亿美元", 2]
+  ];
+  const byId = new Map((dashboard.charts || []).map(chart => [chart.id, chart]));
+  return settings.flatMap(([chartId, id, label, caption, unit, decimals]) => {
+    const series = byId.get(chartId)?.series?.find(item => item.id === id);
+    if (!series) return [];
+    const points = (series.points || []).filter(p => p.date).slice(-23);
+    const latest = points.at(-1);
+    const prev = points.at(-2);
+    const value = latest?.value;
+    const change = latest && Object.hasOwn(latest, "change") ? latest.change :
+      Number.isFinite(value) && Number.isFinite(prev?.value) ? value - prev.value : null;
+    const stale = (label === "GEX" && dashboard.option_readings?.daily_gex?.status === "stale") ||
+      dashboard.data_quality?.stale?.some(item => item.id === id || (id === "SOFR_ANCHOR" && ["SOFR", "IORB"].includes(item.id)));
+    if (id === "SOFR_ANCHOR") {
+      const base = window.INVESTMENT_FACTS?.catalog?.["derived:SOFR_ANCHOR"]?.base_fact_ids;
+      if (!base?.includes("metric:IORB")) caption = "SOFR − 政策锚";
+    }
+    return [{label, caption, unit, decimals, points, value, change, date:latest?.date, stale}];
+  });
+}
+
+function renderOverviewChart(dashboard, host) {
+  const metrics = overviewMetrics(dashboard);
+  overviewChart?.destroy();
+  overviewChart = null;
+  if (!metrics.length) return;
+  const panel = el("section", "surface trend-panel");
+  const top = el("div", "trend-top");
+  const label = el("h2", "trend-title");
+  label.append(glyph("trend"), document.createTextNode("指标走势"));
+  const tabs = el("div", "trend-tabs");
+  const stats = el("div", "trend-stats");
+  const plot = el("div", "overview-plot");
+  top.append(label, tabs);
+  panel.append(top, stats, plot);
+  host.appendChild(panel);
+  const render = metric => {
+    const {points, value, unit, decimals, date, change, caption} = metric;
+    Array.from(tabs.children).forEach((btn, i) => btn.setAttribute("aria-pressed", String(metrics[i] === metric)));
+    const format = n => n.toLocaleString("zh-CN", {minimumFractionDigits:decimals, maximumFractionDigits:decimals});
+    const row = el("div", "trend-number");
+    row.append(el("strong", "", Number.isFinite(value) ? format(value) : "缺口"), el("span", "", unit));
+    if (Number.isFinite(value) && Number.isFinite(change)) {
+      const bp = unit === "%";
+      const delta = Number((change * (bp ? 100 : 1)).toFixed(bp ? 1 : decimals));
+      const tone = metric.label === "GEX" || delta === 0 ? "flat" : delta > 0 ? "rise" : "fall";
+      const direction = delta > 0 ? "↑ " : delta < 0 ? "↓ " : "";
+      const text = !delta ? "持平" : direction + Math.abs(delta) + " " + (bp ? "bp" : unit);
+      const diff = el("span", "trend-delta " + tone, text);
+      diff.title = "较上一期 " + text;
+      row.append(diff, el("small", "", "较上期"));
+    } else row.append(el("small", "", "缺少可比观测"));
+    const desc = el("div", "trend-caption");
+    desc.append(el("strong", "", caption), el("span", "", (metric.stale ? "滞后 · " : "") + (date || "缺少日期")));
+    stats.replaceChildren(row, desc);
+    overviewChart?.destroy();
+    overviewChart = null;
+    plot.replaceChildren();
+    if (!points.some(p => Number.isFinite(p.value)) || !window.Chart) {
+      plot.appendChild(el("p", "empty", "暂无可绘制的序列"));
+      return;
+    }
+    const canvas = el("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", caption + "，" + points.map(p => p.date + " " + (Number.isFinite(p.value) ? format(p.value) + unit : "缺口")).join("，"));
+    plot.appendChild(canvas);
+    const color = "#087f79";
+    const dates = points.map(p => p.date);
+    overviewChart = new Chart(canvas, {
+      type: "line",
+      data: {labels:dates, datasets:[{
+        label:caption, data: points.map(p => Number.isFinite(p.value) ? +p.value.toFixed(6) : null),
+        borderColor:color, borderWidth:2.5, tension:0.17, cubicInterpolationMode:"monotone",
+        fill: "start", spanGaps:false,
+        backgroundColor: ({chart}) => {
+          const area = chart.chartArea;
+          if (!area) return "transparent";
+          const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+          gradient.addColorStop(0, "rgba(9, 159, 145, .21)");
+          gradient.addColorStop(1, "rgba(9, 159, 145, .012)");
+          return gradient;
+        },
+        pointRadius: ctx => ctx.dataIndex === dates.length-1 ? 4 : 0, pointHoverRadius:5,
+        pointBackgroundColor:color, pointBorderColor:"#fff", pointBorderWidth:1.5
+      }]},
+      options:{animation:false, responsive:true, maintainAspectRatio:false,
+        interaction:{mode:"index", intersect:false}, layout:{padding:{right:6}},
+        scales:{
+          x:{border:{display:false}, grid:{display:false}, ticks:{
+            color:"#687989", font:{size:11}, maxRotation:0, autoSkip:false, padding:7,
+            callback(value, i) {
+              const intervals = Math.min(dates.length - 1, this.width < 440 ? 4 : 6);
+              const step = (dates.length - 1) / intervals;
+              return !intervals || Math.round(Math.round(i / step) * step) === i ? dates[i].slice(5).replace("-", "/") : "";
+            }
+          }},
+          y:{border:{display:false}, grid:{drawTicks:false, color: c => c.tick?.value === 0 ? "#b7cdce" : "#e7edef"},
+            ticks:{color:"#687989",font:{size:11},padding:9, maxTicksLimit:6,precision:decimals}}
+        },
+        plugins:{legend:{display:false},tooltip:{displayColors:false,backgroundColor:"#142f3b",padding:11,
+          callbacks:{label: context => caption + "  " + format(context.raw) + " " + unit}}}
+      }
+    });
+  };
+  for (const metric of metrics) {
+    const btn = el("button", "", metric.label);
+    btn.type = "button";
+    btn.addEventListener("click", () => render(metric));
+    tabs.appendChild(btn);
+  }
+  render(metrics[0]);
+}
+
+function renderBriefAsset(asset, research, focus) {
+  const stock = asset.name === "美股";
+  const block = el("article", "surface asset-summary");
+  const top = el("div", "asset-top");
+  const title = el("h3", stock ? "asset-title stocks" : "asset-title coin");
+  title.appendChild(glyph(stock ? "stock" : "bitcoin"));
+  title.appendChild(el("strong", "", asset.name));
+  const tone = {支持:"supportive", 压制:"restrictive", 分化:"mixed", 中性:"neutral"}[asset.bias] || "uncovered";
+  top.append(title, el("span", "investment-bias " + tone, asset.bias || "数据不足"));
+  const meta = [asset.horizon, asset.confidence && "置信度 " + asset.confidence].filter(Boolean);
+  top.appendChild(el("span", "asset-period", meta.join(" · ")));
+  block.append(top, el("p", "asset-view", asset.summary || "本期暂无结论。"));
+  const condition = asset.invalidation || research[stock ? "equities" : "bitcoin"]?.invalidation;
+  if (condition) {
+    const line = el("div", "condition-line");
+    line.append(el("strong", "", "改判条件"), el("p", "", condition));
+    block.appendChild(line);
+  }
+  if (focus) {
+    const link = el("div", "asset-interest");
+    link.appendChild(el("span", "", "近期关注"));
+    const body = el("div");
+    body.append(el("h3", "", focus.label), el("p", "scope-line", focus.scope || "近期观察"),
+      el("p", "", focus.reason), el("h3", "", "如何核验"), el("p", "", focus.recheck));
+    appendBriefEvidence(body, "查看" + asset.name + "依据", focus.evidence);
+    readerLink(link, focus.label, asset.name + "近期关注", body);
+    block.appendChild(link);
+  }
+  return block;
+}
+
 
 function appendBriefEvidence(root, title, rows) {
   if (!rows?.length) return;
@@ -53,11 +344,11 @@ function appendBriefEvidence(root, title, rows) {
   root.appendChild(details);
 }
 
-function renderDailyBrief(analysis) {
+function renderDailyBrief(analysis, dashboard = {}) {
   const root = document.getElementById("daily-brief");
   const research = analysis.investment_assessment || {};
   const brief = window.DAILY_BRIEF || {
-    stance: analysis.stance?.label, confidence: analysis.stance?.confidence,
+    date: analysis.meta?.generated_at_bjt, stance: analysis.stance?.label, confidence: analysis.stance?.confidence,
     headline: analysis.stance?.one_liner || analysis.stance?.summary,
     comparison: research.change_summary, watch: research.next_checks?.[0],
     assets: [["equities", "美股"], ["bitcoin", "BTC"]].filter(([key]) => research[key]).map(([key, name]) => ({
@@ -68,55 +359,66 @@ function renderDailyBrief(analysis) {
       .map(risk => risk.text + (risk.condition ? " 触发条件：" + risk.condition : ""))
   };
   root.replaceChildren();
-  const heading = el("div", "brief-heading");
-  if (brief.stance) heading.appendChild(el("strong", "", brief.stance));
-  if (brief.confidence) heading.appendChild(el("span", "confidence", "置信度" + brief.confidence));
-  const driver = brief.dominant_factor;
-  if (driver?.label) {
-    const label = driver.kind === "暂无明确主因" ? driver.kind : driver.label + " · " + driver.kind;
-    heading.appendChild(el("span", "brief-driver", "美元资金面 · " + label));
-  }
-  root.appendChild(heading);
-  if (brief.reanalyzed) {
-    root.appendChild(el("p", "brief-reference", "本次使用已采集的数据重新分析，变化与上一个采集时点比较。"));
-  }
-  root.appendChild(el("p", "brief-headline", brief.headline || "本期缺少总判断。"));
-  const explanation = brief.explanation || analysis.stance?.score_text;
-  if (explanation && explanation !== brief.headline) {
-    root.appendChild(el("p", "brief-explanation", explanation));
-  }
+  setupDownload(brief);
   for (const alert of brief.alerts || []) root.appendChild(el("p", "brief-alert", "优先关注 · " + alert));
-  appendBriefEvidence(root, "主因与交叉核对", [...(driver?.evidence || []), ...(brief.cross_checks || [])]);
-  for (const [asset, focus] of [["美股", brief.market_focus], ["BTC", brief.btc_focus]]) {
-    if (!focus) continue;
-    root.append(el("h3", "", asset + "近期关注 · " + focus.label), el("p", "", focus.reason));
-    root.appendChild(el("p", "brief-reference", "如何核验 · " + focus.recheck));
-    appendBriefEvidence(root, "查看" + asset + "依据", focus.evidence);
+  const hero = el("div", "brief-primary");
+  const panel = el("section", "stance-panel");
+  const heading = el("div", "outlook-heading");
+  const label = el("h2");
+  label.append(glyph("pulse"), document.createTextNode("美元资金面"));
+  heading.appendChild(label);
+  if (brief.confidence) heading.appendChild(el("span", "outlook-confidence", "置信度 " + brief.confidence));
+  panel.append(heading, el("strong", "outlook", brief.stance || "数据不足"));
+  const scale = dashboard.status_scale?.values || ["宽松", "中性偏松", "中性", "中性偏紧", "紧张"];
+  if (scale.includes(brief.stance)) {
+    const levels = el("div", "outlook-scale");
+    for (const item of scale) levels.appendChild(el("span", item === brief.stance ? "current" : "", item));
+    panel.appendChild(levels);
   }
+  panel.appendChild(el("p", "outlook-summary", brief.headline || "本期缺少总判断。"));
+  const driver = brief.dominant_factor;
+  const foot = el("div", "driver-line");
+  if (driver?.label) foot.append(el("span", "driver-tag", driver.kind || "主因"), el("span", "", driver.label));
+  const more = el("div");
+  const explanation = brief.explanation || analysis.stance?.score_text;
+  if (explanation && explanation !== brief.headline) more.appendChild(el("p", "", explanation));
+  const support = [...(driver?.evidence || []), ...(brief.cross_checks || [])];
+  appendBriefEvidence(more, "主因与交叉核对", support);
+  if (explanation || support.length) readerLink(foot, "查看依据", "资金面判断依据", more);
+  if (driver?.label || explanation || support.length) panel.appendChild(foot);
+  hero.appendChild(panel);
+  root.appendChild(hero);
+  if (dashboard.charts?.length) renderOverviewChart(dashboard, hero);
   if (brief.comparison) {
-    root.append(el("h3", "", "与上期相比"), el("p", "", brief.comparison));
-    if (brief.follow_up?.text) {
-      root.appendChild(el("p", "brief-reference", "上期关注的读数 · " + brief.follow_up.text));
-    }
-    appendBriefEvidence(root, "查看变化明细", brief.evidence);
+    const delta = el("section", "surface brief-change");
+    const name = el("h3");
+    name.append(glyph("change"), document.createTextNode("与上期相比"));
+    delta.append(name, el("p", "", brief.comparison));
+    const info = el("div");
+    if (brief.reanalyzed) info.appendChild(el("p", "", "本次使用已采集的数据重新分析，变化与上一个采集时点比较。"));
+    if (brief.follow_up?.text) info.appendChild(el("p", "", "上期关注的读数 · " + brief.follow_up.text));
+    appendBriefEvidence(info, "变化明细", brief.evidence);
+    if (brief.evidence?.length || brief.follow_up?.text || brief.reanalyzed) readerLink(delta, "变化明细", "与上次采集对照", info);
+    root.appendChild(delta);
   }
   if (brief.assets?.length) {
+    const heading = el("div", "asset-heading");
+    const link = el("a", "read-more", "完整研究");
+    link.href = "#assets";
+    link.appendChild(glyph("arrow"));
+    heading.append(el("h2", "subheading", "风险资产影响"), link);
     const grid = el("div", "brief-assets");
-    brief.assets.forEach(asset => {
-      const block = el("details", "brief-asset");
-      const summary = el("summary");
-      const context = [asset.bias, asset.horizon, asset.confidence && "置信度" + asset.confidence].filter(Boolean);
-      summary.append(el("strong", "", asset.name), el("span", "brief-asset-meta", context.join(" · ")));
-      block.append(summary, el("p", "", asset.summary));
-      const condition = asset.invalidation || research[asset.name === "美股" ? "equities" : "bitcoin"]?.invalidation;
-      if (condition) block.appendChild(el("p", "brief-invalidation", "改判条件 · " + condition));
-      grid.appendChild(block);
-    });
-    root.appendChild(grid);
+    for (const asset of brief.assets) {
+      const focus = asset.name === "美股" ? brief.market_focus : brief.btc_focus;
+      grid.appendChild(renderBriefAsset(asset, research, focus));
+    }
+    root.append(heading, grid);
   }
   if (brief.watch) {
-    const watch = el("div", "brief-watch");
-    watch.append(el("h3", "", "下次看什么"), el("p", "", brief.watch));
+    const watch = el("section", "surface brief-watch");
+    const title = el("h3");
+    title.append(glyph("watch"), document.createTextNode("下次看什么"));
+    watch.append(title, el("p", "", brief.watch));
     appendBriefEvidence(watch, "查看当前读数", brief.watch_evidence);
     root.appendChild(watch);
   }
@@ -612,7 +914,7 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options) {
   root.replaceChildren();
   const gex = options?.daily_gex;
   if (Number.isFinite(gex?.value)) {
-    const section = el("div", "options-row");
+    const section = el("div", "options-row gex-row");
     section.appendChild(el("h3", "", "标普500 · 日频 GEX"));
     const value = (gex.value > 0 ? "+" : "") + optionNumber(gex.value / 1e8) + " 亿美元";
     const percentile = Number.isFinite(gex.percentile) ? "，居此前252个有效观测的第 " + optionNumber(gex.percentile) + " 百分位" : "";
@@ -620,6 +922,16 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options) {
     const effect = gex.value < 0 ? "模型指向对冲可能顺着价格变动，放大已经发生的涨跌。"
       : gex.value > 0 ? "模型指向对冲可能逆着价格变动，缓冲已经发生的涨跌。" : "模型读数为零。";
     section.appendChild(el("p", "options-meta", effect + "这是收盘后发布的估计值，盘中挤压仍需核对仓位方向和对冲买盘。"));
+    if (Number.isFinite(gex.percentile) && gex.percentile >= 0 && gex.percentile <= 100) {
+      const rank = el("div", "gex-rank");
+      const track = el("div", "rank-track");
+      const marker = el("i");
+      marker.style.left = gex.percentile + "%";
+      track.appendChild(marker);
+      rank.append(el("span", "", "低"), track, el("span", "", "高"));
+      rank.title = "与此前 252 个有效观测比较，分位只反映历史位置。";
+      section.appendChild(rank);
+    }
     appendOptionSource(section, gex, ["观测日 " + gex.as_of]);
     root.appendChild(section);
   }
@@ -697,6 +1009,43 @@ function renderOptions(options = window.INVESTMENT_FACTS?.options) {
   }
 }
 
+// Keep every observation in the table, including pending and incomplete ones.
+function tableFilters(wrapper, fields) {
+  const body = wrapper.querySelector?.("tbody");
+  if (!body || body.rows.length < 10) return;
+  const rows = Array.from(body.rows);
+  const tools = el("div", "row-filters");
+  const count = el("span");
+  count.setAttribute("aria-live", "polite");
+  const selects = fields.map(([column, label]) => {
+    const field = el("label", "", label);
+    const select = el("select");
+    const values = new Set(rows.map(row => row.cells[column].textContent));
+    for (const value of ["", ...values]) {
+      const option = el("option", "", value || "全部");
+      option.value = value;
+      select.appendChild(option);
+    }
+    field.appendChild(select);
+    tools.appendChild(field);
+    return {column, select};
+  });
+  function apply() {
+    let visible = 0;
+    for (const row of rows) {
+      row.hidden = selects.some(({column, select}) => select.value && row.cells[column].textContent !== select.value);
+      if (!row.hidden) visible++;
+    }
+    count.textContent = visible ? "显示 " + visible + " / " + rows.length + " 条" : "暂无符合条件的记录";
+    wrapper.scrollTop = 0;
+  }
+  tools.appendChild(count);
+  tools.addEventListener("change", apply);
+  wrapper.before(tools);
+  wrapper.classList.add("filtered-table");
+  apply();
+}
+
 function renderResearchReview(review = window.RESEARCH_REVIEW || {}) {
   const root = document.getElementById("research-review");
   if (!root) return;
@@ -719,7 +1068,7 @@ function renderResearchReview(review = window.RESEARCH_REVIEW || {}) {
     root.appendChild(coverage);
   }
   root.appendChild(el("p", "investment-review-note", "基准为同一资产、同一观察窗口的持有价格变化，不是策略超额收益。最大回撤从窗口内高点计算，最大不利变动相对观察起点计算。"));
-  root.appendChild(investmentTable(["判断发布时间", "资产", "原始流动性判断", "观察窗口", "状态", "区间收益", "最大回撤", "最大不利变动", "同资产持有基准"], rows.map(row => [
+  const performance = investmentTable(["判断发布时间", "资产", "原始流动性判断", "观察窗口", "状态", "区间收益", "最大回撤", "最大不利变动", "同资产持有基准"], rows.map(row => [
     row.published_at_bjt || row.run_id || "未知",
     assetLabels[row.asset] || row.asset || "未知",
     row.liquidity_bias || "未知",
@@ -729,7 +1078,9 @@ function renderResearchReview(review = window.RESEARCH_REVIEW || {}) {
     researchNumber(row.max_drawdown_pct, "%", true),
     researchNumber(row.max_adverse_excursion_pct, "%", true),
     researchNumber(row.benchmark_return_pct, "%", true)
-  ]), "后续表现记录 · 收益与回撤是市场表现，不等于执行策略的收益"));
+  ]), "后续表现记录 · 收益与回撤是市场表现，不等于执行策略的收益");
+  root.appendChild(performance);
+  tableFilters(performance, [[1, "资产"], [2, "判断"], [3, "观察窗口"], [4, "状态"]]);
 }
 
 const AXIS_META = {
@@ -922,6 +1273,7 @@ function renderTradingRadar(radar) {
 
   // CORE/CONFIRM/BACKGROUND 是监控层级，不是风险优先级；P0/P1/P2 只属于模型 risk_flags。
   const grid = el("div", "radar-grid");
+  root.appendChild(el("p", "radar-note", "美债名义与实际收益率按较上期变化着色，下降为绿，上升为红，持平为中性。其他指标按各自研究规则显示。"));
   core.forEach(item => grid.appendChild(renderRadarItem(item)));
   root.appendChild(grid);
 
@@ -941,22 +1293,33 @@ function renderRadarItem(item) {
   const yieldDisplay = treasuryYieldRadarDisplay(item);
   const card = el("div", `radar-item ${yieldDisplay?.tone || severityClass(item.severity)}${yieldDisplay ? " yield-direction" : ""}`);
   const top = el("div", "radar-top");
-  top.appendChild(el("span", "priority", item.priority || ""));
-  top.appendChild(el("span", "radar-status", yieldDisplay?.label || item.severity || "中性"));
+  top.appendChild(el("span", "priority", item.as_of || "日期缺失"));
+  top.appendChild(el("span", "radar-status", yieldDisplay?.label || item.severity || "数据缺口"));
   if (yieldDisplay) card.title = "颜色按较上期变化；原研究判断：" + (item.severity || "未知") + "。" + (item.interpretation || "");
   card.appendChild(top);
-  card.appendChild(el("strong", "", item.label || item.id));
+  const label = item.label || item.id || "未命名指标";
+  const shortLabels = {SOFR_ANCHOR:"回购溢价 · " + (label.includes("IORB") ? "SOFR − IORB" : "SOFR − 政策锚"), SOFR_VOLUME_IMPACT:"回购额外成本估算",
+    TGA:"财政部一般账户 · TGA", RRP_FLOW:"隔夜逆回购流量 · RRP", RRP_BUFFER:"隔夜逆回购余额 · RRP",
+    WRESBAL:"银行准备金余额", HY_CHANGE:"高收益债信用利差 · HY OAS"};
+  const name = el("strong", "", shortLabels[item.id] || label.replace(/^.+?（(.+)）$/, "$1").replace(/^(\d+)Y美国国债/, "$1 年期美债"));
+  name.title = label;
+  card.appendChild(name);
   const value = el("div", "radar-value", item.value_text || "NA");
   card.appendChild(value);
-  // 时间信息行：日期 + 频率 + 上一期 + 变化
+  // Keep the research assessment accessible separately from the yield's direction.
   const metaLine = el("p", "radar-meta");
-  if (item.as_of) {
-    metaLine.appendChild(el("span", "meta-as-of", `${item.as_of} ${item.frequency || ""}`));
-  }
   metaLine.appendChild(el("span", "meta-prev", `上期 ${item.previous_text || "NA"}`));
   metaLine.appendChild(el("span", "meta-change", `变化 ${item.change_text || "NA"}`));
   card.appendChild(metaLine);
   card.appendChild(el("p", "radar-why", item.why || item.interpretation || ""));
+  if (item.frequency || item.interpretation) {
+    const extra = el("details", "radar-reading");
+    extra.append(el("summary", "", "指标说明"), el("p", "", label));
+    if (yieldDisplay && item.severity) extra.appendChild(el("p", "", "原研究判断 · " + item.severity));
+    if (item.frequency) extra.appendChild(el("p", "", item.frequency));
+    if (item.interpretation) extra.appendChild(el("p", "", item.interpretation));
+    card.appendChild(extra);
+  }
   return card;
 }
 
@@ -964,13 +1327,11 @@ function renderRadarMiniItem(item) {
   const yieldDisplay = treasuryYieldRadarDisplay(item);
   const row = el("div", `radar-mini ${yieldDisplay?.tone || severityClass(item.severity)}${yieldDisplay ? " yield-direction" : ""}`);
   if (yieldDisplay) row.title = "颜色按较上期变化；原研究判断：" + (item.severity || "未知") + "。" + (item.interpretation || "");
-  row.appendChild(el("span", "priority", item.priority || ""));
+  row.appendChild(el("span", "priority", yieldDisplay?.label || ({CONFIRM:"确认", BACKGROUND:"背景"})[item.priority] || item.priority || ""));
   row.appendChild(el("strong", "", item.label || item.id));
   row.appendChild(el("span", "mono", item.value_text || "NA"));
   // 时间信息
-  if (item.as_of) {
-    row.appendChild(el("span", "meta", `${item.as_of} ${item.frequency || ""}`));
-  }
+  row.appendChild(el("span", "meta", [item.as_of || "日期缺失", item.frequency].filter(Boolean).join(" ")));
   row.appendChild(el("span", "mono", `上期 ${item.previous_text || "NA"}`));
   row.appendChild(el("span", "mono", `变化 ${item.change_text || "NA"}`));
   row.appendChild(el("span", "", item.why || ""));
@@ -1229,7 +1590,7 @@ function renderChartStats(chart) {
 
 function renderChartCard(rawChart, container) {
   const isCDS = rawChart.id.startsWith("cds_");
-  const chart = rawChart.id.startsWith("options_") || isCDS ? rawChart : limitChartToRecentMonth(rawChart);
+  const chart = container.id === "charts-core" ? limitChartToRecentMonth(rawChart) : rawChart;
   const card = el("article", "card chart-card");
   container.appendChild(card);
   card.appendChild(el("h3", "", chart.title));
@@ -1262,23 +1623,23 @@ function renderLegend(series) {
 function buildScales(chart, unit) {
   const base = {
     x: {
-      ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 }, color: "#8a7d70" },
-      grid: { color: "#eadfce" }
+      ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 }, color: "#647986" },
+      grid: { color: "#e5edef" }
     },
     y: {
       type: "linear",
       position: "left",
-      title: { display: true, text: chart.y_axes?.y || unit, color: "#6b5e50", font: { size: 11 } },
-      ticks: { font: { size: 10 }, color: "#8a7d70" },
-      grid: { color: "#eadfce" }
+      title: { display: true, text: chart.y_axes?.y || unit, color: "#465c68", font: { size: 11 } },
+      ticks: { font: { size: 10 }, color: "#647986" },
+      grid: { color: "#e5edef" }
     }
   };
   if (chart.dual_axis) {
     base.y1 = {
       type: "linear",
       position: "right",
-      title: { display: true, text: chart.y_axes?.y1 || unit, color: "#6b5e50", font: { size: 11 } },
-      ticks: { font: { size: 10 }, color: "#8a7d70" },
+      title: { display: true, text: chart.y_axes?.y1 || unit, color: "#465c68", font: { size: 11 } },
+      ticks: { font: { size: 10 }, color: "#647986" },
       grid: { drawOnChartArea: false }
     };
   }
@@ -1330,10 +1691,10 @@ function drawChartJS(chart, canvas) {
       },
       plugins: {
         tooltip: {
-          backgroundColor: "#3a3428",
-          titleColor: "#f0ebe1",
-          bodyColor: "#f0ebe1",
-          borderColor: "#5c5447",
+          backgroundColor: "#142f3b",
+          titleColor: "#f2f9fa",
+          bodyColor: "#f2f9fa",
+          borderColor: "#254453",
           borderWidth: 1,
           callbacks: {
             title: (items) => items[0].label,
@@ -1362,7 +1723,7 @@ function renderDataQuality(dataQuality) {
       block.appendChild(el("p", "empty", "暂无"));
     } else {
       const ul = el("ul");
-      items.slice(0, 8).forEach(item => {
+    items.forEach(item => {
         const li = el("li", "", item.label || item.name || item.id || "未知项");
         if (item.reason) li.title = item.reason;
         ul.appendChild(li);
@@ -1409,7 +1770,7 @@ async function init() {
     const analysis = await loadJson(DATA_URLS.analysis);
     
     renderMeta(dashboard);
-    renderDailyBrief(analysis);
+    renderDailyBrief(analysis, dashboard);
     const optionReadings = dashboard.option_readings ?? window.INVESTMENT_FACTS?.options;
     renderOptions(optionReadings);
     renderCDS(dashboard.cds_readings, dashboard.history_coverage?.cds_details);
@@ -1431,12 +1792,38 @@ async function init() {
     appendCDSCoverage(document.getElementById("data-quality"), dashboard.history_coverage?.cds_details);
     if(dashboard.history_coverage){
       const host=document.getElementById('data-quality');
+      const gaps = dashboard.history_coverage.missing || [];
+      if (gaps.length) {
+        const labels = {"option:SPX:gross_gamma_1pct":"标普总 Gamma 敞口", "option:SPX:gamma_share_7d":"7 日内到期 Gamma 占比",
+          "option:SPX:gamma_share_0dte":"当日到期 Gamma 占比"};
+        const section = el("div", "gap-list");
+        section.appendChild(el("h3", "", "缺少历史的序列 · " + gaps.length + " 项"));
+        for (const id of gaps) {
+          const tag = el("span", "", labels[id] || String(id).replace(/^cds:(.+):5Y$/, "$1 五年期 CDS"));
+          tag.title = id;
+          section.appendChild(tag);
+        }
+        host.prepend(section);
+      }
       const detail=el('details','history-coverage');
-      detail.appendChild(el('summary','',`全部历史覆盖核对（${dashboard.history_coverage.series.length}项；${dashboard.history_coverage.missing.length}项缺口）`));
+      const rows = dashboard.history_coverage.series || [];
+      detail.appendChild(el('summary','',`全部历史覆盖核对（${rows.length} 项，${gaps.length} 项缺口）`));
       detail.appendChild(el('p','',dashboard.history_coverage.scope));
-      detail.appendChild(investmentTable(['类型','指标','来源','起始日期','结束日期','观测数','状态'],dashboard.history_coverage.series.map(r=>[r.kind,r.id,r.source||'依赖原始指标',r.first||'未知',r.last||'未知',String(r.observations),r.status==='history_available'?'有历史':'历史缺失'])));
+      const kinds = {metric:"原始指标", derived:"派生信号", jpy:"日元套利", options:"期权", cds:"企业 CDS", market:"资产价格", linkage:"市场联动"};
+      const history = investmentTable(['类型','指标','来源','起始日期','结束日期','观测数','状态'],
+        rows.map(r=>[kinds[r.kind] || r.kind,r.id,r.source||'依赖原始指标',r.first||'未知',r.last||'未知',String(r.observations ?? "未知"),r.status==='history_available'?'有历史':'历史缺失']));
+      detail.appendChild(history);
+      tableFilters(history, [[0, "类型"], [6, "状态"]]);
       host.appendChild(detail);
     }
+    setupPages();
+    const reader = document.getElementById("reader");
+    reader.addEventListener("click", event => {
+      if (event.target !== reader) return;
+      const rect = reader.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) reader.close();
+    });
   } catch (error) {
     const main = el("main", "page-shell");
     const card = el("article", "card");

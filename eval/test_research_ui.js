@@ -50,6 +50,23 @@ function makeContext() {
 
 async function main() {
   const {context, roots} = makeContext();
+  // The overview chart cannot bridge missing readings or invent a daily GEX series.
+  const shortHistory = [{date:"2026-12-28",value:3}, {date:"2026-12-29",value:null},
+                        {date:"2026-12-30",value:5}];
+  const snapshot = {charts:[{id:"anchor_spreads_30d", series:[{id:"SOFR_ANCHOR",points:shortHistory}]}]};
+  const overview = context.overviewMetrics(snapshot);
+  assert.equal(overview.length, 1);
+  assert.equal(overview[0].value, 5);
+  assert.equal(overview[0].change, null);
+  assert.equal(overview[0].points[1].value, null);
+  assert.doesNotMatch(overview[0].caption, /IORB/);
+  snapshot.charts.push({id:"options_squeezemetrics_daily_gex",series:[{
+    id:"option:SP500:squeezemetrics_daily_gex",points:[{date:"2026-12-30",value:0}]}]});
+  const gex = context.overviewMetrics({...snapshot, option_readings:{daily_gex:{status:"stale"}}})[1];
+  assert.equal(gex.value,0);
+  assert.equal(gex.unit,"亿美元");
+  assert.equal(gex.stale,true);
+  assert.equal(gex.change,null);
   // Treasury yield radar colors use the observed direction, independent of the level signal.
   const yieldCard = {id: "UST_1Y_YIELD", severity: "偏紧", value_text: "4.750%", previous_text: "4.770%", change_text: "-0.02%", why: "短债近端政策路径"};
   const falling = context.renderRadarItem(yieldCard);
