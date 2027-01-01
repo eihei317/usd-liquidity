@@ -46,11 +46,11 @@ INVESTMENT_SCHEMA["properties"]["btc_focus"] = FOCUS_SCHEMA
 
 def focus_assets(package):
     version = package.get("research_version")
-    if version not in {"3.7", "3.8"}:
+    if version not in {"3.7", "3.8", "3.9"}:
         return {}
     result = {"market_focus": ("SP500", "标普500")}
     prices = package.get("data", {}).get("facts", {}).get("investment", {}).get("market_facts", [])
-    if version == "3.8" and any(row.get("fact_id") == "market:CBBTCUSD:level" and row.get("status") == "ok"
+    if version in {"3.8", "3.9"} and any(row.get("fact_id") == "market:CBBTCUSD:level" and row.get("status") == "ok"
                                 and row.get("source_status", "ok") == "ok" and row.get("value") is not None
                                 for row in prices):
         result["btc_focus"] = ("CBBTCUSD", "BTC")
@@ -100,11 +100,11 @@ def validate_investment(candidate, package, facts, unfresh=None):
     unfresh = set() if unfresh is None else unfresh
     value = candidate.get("investment_assessment")
     if not isinstance(value, dict):
-        if package.get("research_version") in {"3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"} or "investment_assessment" in package.get("output_contract", {}).get("required_top_level_fields", []):
+        if package.get("research_version") in {"3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9"} or "investment_assessment" in package.get("output_contract", {}).get("required_top_level_fields", []):
             errors.append("$.investment_assessment: 本版必须包含投资研究")
         return errors
 
-    if package.get("prompt_version") in {"3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"}:
+    if package.get("prompt_version") in {"3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9"}:
         headline = candidate.get("stance", {}).get("one_liner", "") if isinstance(candidate.get("stance"), dict) else ""
         change = value.get("change_summary")
         for path, text, limit in (("stance.one_liner", headline, 110), ("investment_assessment.change_summary", change, 160)):

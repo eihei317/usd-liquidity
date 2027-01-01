@@ -68,7 +68,7 @@ class Publication(unittest.TestCase):
         generated = package['generated_at_bjt']
         module = {'label': '数据不足', 'one_liner': '仅用于离线发布测试。', 'analysis': '本次不判断市场方向。'}
         analysis = {
-            'meta': {'generated_at_bjt': generated, 'data_as_of': generated[:10], 'model': 'gpt-6.1-sol',
+            'meta': {'generated_at_bjt': generated, 'data_as_of': generated[:10], 'model': 'gpt-6.3-astra',
                      'input_freshness_note': '数据来自本次测试输入。'},
             'stance': {'label': '中性', 'confidence': '低', 'score_text': '固定测试样本。',
                        'dominant_factor': {'axis': 'undetermined', 'kind': '暂无明确主因', 'label': '证据不一致', 'fact_ids': []},
@@ -110,7 +110,7 @@ class Publication(unittest.TestCase):
         manifest = pipeline.read(directory / 'manifest.json')
         self.assertEqual(bundle['analysis']['investment_assessment'], record['assessment'])
         self.assertEqual(pointer['published_at_bjt'], record['published_at_bjt'])
-        self.assertEqual('3.8', manifest['method_version'])
+        self.assertEqual('3.9', manifest['method_version'])
         self.assertEqual('collecting', bundle['research_review']['status'])
         self.assertIn('metric:SOFR', bundle['investment_facts']['catalog'])
         self.assertEqual(6, len(bundle['research_review']['records']))

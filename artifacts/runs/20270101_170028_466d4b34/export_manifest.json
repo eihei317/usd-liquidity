@@ -1,0 +1,27 @@
+{
+  "run_id": "20270101_170028_466d4b34",
+  "phase": "result",
+  "files": {
+    "analysis.json": "4ba1cc3f5e84e48d4e9ea81d66e0fd61aa7677c26b9057e9740a26f89470b487",
+    "brief.md": "906e271152d22a9a9710b7c5fb2949f5a3eced5e7c83870ff5556922852d7e32",
+    "bundle.json": "f932c2a13fd26737d764b5dd4153da2a850da55d526db5cce5b8969e12051432",
+    "cds_capture.json": "077f37590735c42e5374faaf10119a67b02eacf4d98cc6bd03278a9b5a5d9a16",
+    "charts.json": "1bbfd6df863ed41f0db9df13f568f9db87b7f44fdb227218d6855853e83e3262",
+    "dashboard.html": "6bcef6145a6875ee508eb80669ad29686d7bd261aa2601ad08272cf89c404caa",
+    "dashboard_data.json": "59dd797a72e502572df381dc346ad274877db118c27e228447ea4a66b4aee695",
+    "fetch_timings.json": "64bfe38c921b7b9eefcd279279cc94e87c0bc3ce6cc8bb299d70c04282a7d953",
+    "history.sqlite.gz": "3959a877a457706cce2bb320a976069fed5eb1bb01c98d09bbed3c243f4d8988",
+    "history_coverage.json": "744445d56cc589158cb6aba8bae2a257aa454bb38985332ba05186c0ec83df04",
+    "investment_market_context.json": "d1d1494b202ba88a15eb831cc9e2bcab37d47730195b9e22007e3b3573f2877c",
+    "jpy_carry_analysis.json": "4b49729bb2383cebb70c0c5601c0f923198b96b64f92f82b8544835ac999c2df",
+    "jpy_carry_history.json": "54ff0c9524f83e04100213cae1a926208a4c77f73fc19cd0c664ddbb7aa77a8e",
+    "jpy_carry_model_input.json": "624090538cb442d8358d09f9e3b761d798dd672751615e403e15e7011a3c1cda",
+    "manifest.json": "2afe010340f51ab945d96cacbd17942367e2b8da2e429a4a4be97592ff52116e",
+    "model_input.json": "44df0b05616044e3800062eed974742351e04d59112a83549562187725687cd4",
+    "options_capture.json": "a46950a4539396750ae9d19b2f7eb208673b3d269b51a5fb63f53c7ae8726903",
+    "research_record.json": "8f1c7c128b421f064ba2344a2fecf29d5c13e0fac0a254602f249e3672032563",
+    "research_review.json": "005fc30b5381841393a8e04059f177a77d311040688456b5da9770bffabfe4c4",
+    "snapshot.json": "97c120de29e9b3420fb8aeb76c31c1751c3a65feec29d6e8a0801ca5ace376ab"
+  },
+  "history_database_sha256": "58c1137ea96f7ddd418facc9cf66e6771b2f025a91c83cc9b7d3ff902627d43f"
+}
