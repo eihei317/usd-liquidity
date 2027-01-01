@@ -7,6 +7,7 @@ downloads are not point-in-time vintages and must not be used as such in a test.
 """
 from __future__ import annotations
 
+import calendar
 import csv
 import io
 import json
@@ -155,6 +156,53 @@ def _role(mid):
     if mid.startswith(("DGS", "DFII", "FRBSF_")):
         return "asset_pricing"
     return "funding_price"
+
+
+def _reference_window(prior, current):
+    # SOFR minus IORB can differ by a rounding error at the same quoted spread.
+    level = round(current, 8)
+    below = sum(round(value, 8) < level for _, value in prior)
+    equal = sum(round(value, 8) == level for _, value in prior)
+    return {"start": prior[0][0], "end": prior[-1][0], "count": len(prior),
+            "below": below, "equal": equal, "above": len(prior) - below - equal}
+
+
+def _historical_context(points, frequency, *, repo=False):
+    """Use only earlier, valid observations of this series, at its own cadence."""
+    cadence = _frequency_label(frequency)
+    size = {"日频": 252, "周频": 52}.get(cadence)
+    if not size or len(points) < 6:
+        return {}
+    recent = points[-6:]
+    steps = [round(right[1] - left[1], 8) for left, right in zip(recent, recent[1:])]
+    context = {"cadence": cadence, "last_five": {"start": recent[0][0], "end": recent[-1][0],
+               "up": sum(x > 0 for x in steps), "down": sum(x < 0 for x in steps), "flat": steps.count(0)}}
+    day, level = points[-1]
+    if len(points) > size:
+        context["prior"] = _reference_window(points[-size-1:-1], level)
+    if not repo:
+        return context
+
+    # Compare the same calendar distance to month-end, without inferring the
+    # last trading day from future observations or assuming a holiday calendar.
+    current = date.fromisoformat(day)
+    distance = calendar.monthrange(current.year, current.month)[1] - current.day
+    if distance > 2:
+        return context
+    quarter_end = current.month % 3 == 0
+    peers = []
+    for d, v in reversed(points[:-1]):
+        previous = date.fromisoformat(d)
+        if (previous.month % 3 == 0) != quarter_end:
+            continue
+        if calendar.monthrange(previous.year, previous.month)[1] - previous.day == distance:
+            peers.append((d, v))
+            if len(peers) == 20:
+                break
+    if len(peers) >= 8:
+        context["month_end"] = {**_reference_window(peers[::-1], level), "days_to_end": distance,
+                                "quarter_end": quarter_end}
+    return context
 
 
 def _window_facts(mid, name, rows, unit, frequency, source, base_ids, *, prefix="trend", role=None, returns=False):
@@ -512,6 +560,12 @@ def enrich_package(package: dict, snapshot: dict, previous_package: dict | None 
         window_facts = _window_facts(mid, row.get("name", mid), points, row.get("unit"), row.get("frequency"),
                                      row.get("source"), [row.get("fact_id", f"metric:{mid}")])
         freshness, age = _freshness(row, cutoff)
+        row.pop("historical_context", None)
+        if freshness == "ok" and mid in {"SRP_ACCEPTED", "SOFR_VOLUME", "WRESBAL", "TGA", "RRPONTSYD",
+                                          "DFII5", "DFII7", "BAMLH0A0HYM2", "BAMLC0A0CM"}:
+            reference = _historical_context(points, row.get("frequency"), repo=mid == "SRP_ACCEPTED")
+            if reference:
+                row["historical_context"] = reference
         for item in window_facts:
             item.update(stale_days=age, source_status=row.get("status"), source_url=row.get("source_url"), status=freshness)
         investment["trend_facts"].extend(window_facts)
@@ -530,9 +584,18 @@ def enrich_package(package: dict, snapshot: dict, previous_package: dict | None 
     sofr_freshness, sofr_age = _freshness(sofr_row, cutoff)
     iorb_freshness, iorb_age = _freshness(iorb_row, cutoff)
     anchor_stale = sofr_freshness != "ok" or iorb_freshness != "ok"
+    anchor = next((item for item in facts.get("derived_facts", []) if item.get("id") == "SOFR_ANCHOR"), None)
+    if anchor:
+        anchor.pop("historical_context", None)
     if matched:
         matched_age = (date.fromisoformat(cutoff) - date.fromisoformat(matched[-1][0])).days
         latest_matched = matched[-1][0] == _day(sofr_row.get("as_of"))
+        if (anchor and not anchor_stale and latest_matched and anchor.get("as_of") == matched[-1][0]
+                and "metric:IORB" in anchor.get("base_fact_ids", []) and _number(anchor.get("value")) is not None
+                and math.isclose(anchor["value"], matched[-1][1], abs_tol=1e-8)):
+            reference = _historical_context(matched, "daily", repo=True)
+            if reference:
+                anchor["historical_context"] = reference
         matched_facts = _window_facts(
             "SOFR_IORB", "同日SOFR减IORB", matched, "bp", "daily matched observations",
             "NY Fed SOFR and canonical IORB; exact date join", ["metric:SOFR", "metric:IORB"], role="funding_price")

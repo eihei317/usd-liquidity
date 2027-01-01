@@ -34,10 +34,23 @@ async function loadJson(url) {
 }
 
 function renderMeta(dashboard) {
-  document.getElementById("generated-at").textContent = `更新时间：${dashboard.meta?.generated_at_bjt || "--"}`;
+  document.getElementById("generated-at").textContent = `采集时间：${dashboard.meta?.generated_at_bjt || "--"}`;
   if(window.__attemptStatus?.status==="failed") document.getElementById("generated-at").textContent += "；最近更新失败，当前展示上次成功结果";
   document.getElementById("data-as-of").textContent = `数据日期：${dashboard.meta?.data_as_of || "--"}`;
   document.getElementById("page-subtitle").textContent = "观察未来几周到几个月，美股与 BTC 面临的流动性环境。";
+}
+
+function appendBriefEvidence(root, title, rows) {
+  if (!rows?.length) return;
+  const details = el("details", "brief-sources");
+  const list = el("ul", "brief-evidence");
+  for (const row of rows) {
+    const item = el("li", "", row.text);
+    if (row.context) item.appendChild(el("p", "brief-reference", row.context));
+    list.appendChild(item);
+  }
+  details.append(el("summary", "", title + "（" + rows.length + "）"), list);
+  root.appendChild(details);
 }
 
 function renderDailyBrief(analysis) {
@@ -58,40 +71,43 @@ function renderDailyBrief(analysis) {
   const heading = el("div", "brief-heading");
   if (brief.stance) heading.appendChild(el("strong", "", brief.stance));
   if (brief.confidence) heading.appendChild(el("span", "confidence", "置信度" + brief.confidence));
-  root.appendChild(heading);
   const driver = brief.dominant_factor;
   if (driver?.label) {
     const label = driver.kind === "暂无明确主因" ? driver.kind : driver.label + " · " + driver.kind;
-    root.appendChild(el("p", "brief-asset-meta", "当前主因 · " + label));
+    heading.appendChild(el("span", "brief-driver", label));
   }
+  root.appendChild(heading);
   root.appendChild(el("p", "brief-headline", brief.headline || "本期缺少总判断。"));
-  if (driver?.evidence?.length) {
-    const list = el("ul", "brief-evidence");
-    driver.evidence.forEach(item => list.appendChild(el("li", "", item.text)));
-    root.appendChild(list);
+  const explanation = brief.explanation || analysis.stance?.score_text;
+  if (explanation && explanation !== brief.headline) {
+    root.appendChild(el("p", "brief-explanation", explanation));
   }
   for (const alert of brief.alerts || []) root.appendChild(el("p", "brief-alert", "优先关注 · " + alert));
+  appendBriefEvidence(root, "主因与交叉核对", [...(driver?.evidence || []), ...(brief.cross_checks || [])]);
   if (brief.comparison) {
-    root.append(el("h3", "", "比上次有什么变化"), el("p", "", brief.comparison));
-  }
-  if (brief.evidence?.length) {
-    const list = el("ul", "brief-evidence");
-    brief.evidence.forEach(item => list.appendChild(el("li", "", item.text)));
-    root.appendChild(list);
+    root.append(el("h3", "", "与上期相比"), el("p", "", brief.comparison));
+    appendBriefEvidence(root, "查看变化明细", brief.evidence);
   }
   if (brief.assets?.length) {
     const grid = el("div", "brief-assets");
     brief.assets.forEach(asset => {
-      const block = el("section", "");
+      const block = el("details", "brief-asset");
+      const summary = el("summary");
       const context = [asset.bias, asset.horizon, asset.confidence && "置信度" + asset.confidence].filter(Boolean);
-      block.append(el("h3", "", asset.name), el("p", "brief-asset-meta", context.join(" · ")), el("p", "", asset.summary));
+      summary.append(el("strong", "", asset.name), el("span", "brief-asset-meta", context.join(" · ")));
+      block.append(summary, el("p", "", asset.summary));
       const condition = asset.invalidation || research[asset.name === "美股" ? "equities" : "bitcoin"]?.invalidation;
       if (condition) block.appendChild(el("p", "brief-invalidation", "改判条件 · " + condition));
       grid.appendChild(block);
     });
     root.appendChild(grid);
   }
-  if (brief.watch) root.append(el("h3", "", "接下来观察"), el("p", "", brief.watch));
+  if (brief.watch) {
+    const watch = el("div", "brief-watch");
+    watch.append(el("h3", "", "下次看什么"), el("p", "", brief.watch));
+    appendBriefEvidence(watch, "查看当前读数", brief.watch_evidence);
+    root.appendChild(watch);
+  }
 }
 
 function investmentFactMap(facts = window.INVESTMENT_FACTS || {}) {
@@ -207,11 +223,6 @@ function renderInvestmentAssessment(analysis) {
   const facts = investmentFactMap();
   const overview = el("article", "card investment-overview");
   overview.appendChild(el("p", "investment-summary", research.summary || "本版尚无投资研究结论。"));
-  if (research.change_summary) {
-    const change = el("div", "investment-change");
-    change.append(el("strong", "", "相比上次"), el("p", "", research.change_summary));
-    overview.appendChild(change);
-  }
   root.appendChild(overview);
   const assets = el("div", "investment-assets");
   [["equities", "美股"], ["bitcoin", "BTC"]].forEach(([key, label]) => {
@@ -255,14 +266,16 @@ function renderInvestmentAssessment(analysis) {
     appendInvestmentRefs(card, scenario.fact_ids, facts);
     scenarios.appendChild(card);
   });
-  root.appendChild(scenarios);
+  const scenarioRoot = document.getElementById("scenario-assessment") || root;
+  if (scenarioRoot !== root) scenarioRoot.replaceChildren();
+  scenarioRoot.appendChild(scenarios);
   if (Array.isArray(research.next_checks) && research.next_checks.length) {
     const card = el("article", "card investment-next");
     const list = el("ol");
     card.appendChild(el("h3", "", "下一步观察"));
     research.next_checks.forEach(item => list.appendChild(el("li", "", item)));
     card.appendChild(list);
-    root.appendChild(card);
+    scenarioRoot.appendChild(card);
   }
 }
 
@@ -620,8 +633,6 @@ function renderStance(dashboard, analysis) {
   const jpyFallback = dashboard.jpy_carry?.risk || {};
   document.getElementById("stance-jpy-label").textContent = jpy.label || jpyFallback.label || "--";
   
-  document.getElementById("stance-one-liner").textContent = stance.one_liner || stance.summary || "暂无模型分析。";
-
   // 渲染状态刻度尺
   const scale = document.getElementById("status-scale");
   scale.innerHTML = "";
@@ -965,17 +976,27 @@ function formatTableValue(value, unit) {
   return `${Number(value).toFixed(2)}${unit || ""}`;
 }
 
-/**
- * 渲染图表
- * 核心图表：展开显示
- * 背景图表：折叠显示
- */
+// Chart.js needs a visible container to calculate canvas dimensions.
+function mountChartGroup(container, charts) {
+  const fold = container.closest?.("details");
+  if (!fold) {
+    container.replaceChildren(...charts.map(renderChartCard));
+    return;
+  }
+  container.replaceChildren();
+  fold.ontoggle = () => {
+    if (!fold.open || !charts.length) return;
+    if (!container.childElementCount) container.replaceChildren(...charts.map(renderChartCard));
+    for (const chart of chartInstances) {
+      if (container.contains(chart.canvas)) chart.resize();
+    }
+  };
+  if (fold.open) fold.ontoggle();
+}
+
 function renderCharts(charts, chartGroups, dashboard) {
   const coreContainer = document.getElementById("charts-core");
   const bgContainer = document.getElementById("charts-background");
-  
-  coreContainer.innerHTML = "";
-  bgContainer.innerHTML = "";
   
   chartInstances.forEach(c => c.destroy());
   chartInstances = [];
@@ -983,10 +1004,13 @@ function renderCharts(charts, chartGroups, dashboard) {
   const optionsContainer = document.getElementById("options-charts");
   const allCharts = charts || [];
   if (optionsContainer) {
-    optionsContainer.replaceChildren(...allCharts.filter(chart => chart.id.startsWith("options_")).map(renderChartCard));
+    const options = allCharts.filter(chart => chart.id.startsWith("options_"));
+    const fold = optionsContainer.closest?.("details");
+    if (fold) fold.hidden = !options.length && !document.getElementById("options-panel").childElementCount;
+    mountChartGroup(optionsContainer, options);
   }
   const cdsContainer = document.getElementById("cds-charts");
-  if (cdsContainer) cdsContainer.replaceChildren(...allCharts.filter(c => c.id.startsWith("cds_")).map(renderChartCard));
+  if (cdsContainer) mountChartGroup(cdsContainer, allCharts.filter(c => c.id.startsWith("cds_")));
   const otherCharts = allCharts.filter(c => !c.id.startsWith("cds_") && !(optionsContainer && c.id.startsWith("options_")));
   const byId = new Map(otherCharts.map(chart => [chart.id, chart]));
   
@@ -1004,15 +1028,12 @@ function renderCharts(charts, chartGroups, dashboard) {
   const coreChartIds = coreGroup?.chart_ids?.length ? coreGroup.chart_ids : defaultCoreChartIds;
   const backgroundChartIds = backgroundGroups.flatMap(group => group.chart_ids || []);
   
-  coreChartIds.forEach(chartId => {
-    const chart = byId.get(chartId);
-    if (chart) coreContainer.appendChild(renderChartCard(chart));
-  });
+  mountChartGroup(coreContainer, coreChartIds.map(id => byId.get(id)).filter(Boolean));
   
   const backgroundCharts = backgroundChartIds.length
     ? backgroundChartIds.map(id => byId.get(id)).filter(Boolean)
     : otherCharts.filter(c => !coreChartIds.includes(c.id));
-  backgroundCharts.forEach(chart => bgContainer.appendChild(renderChartCard(chart)));
+  mountChartGroup(bgContainer, backgroundCharts);
 }
 
 function parseChartDate(value) {
@@ -1250,24 +1271,10 @@ function renderFullAnalysis(analysis) {
     root.appendChild(block);
   };
   add("数据日期与可用性", analysis.meta?.input_freshness_note);
-  add("综合判断", analysis.stance?.score_text);
   const titles = {summary:"分析总述", rates:"资金价格", balance_sheet:"资产负债表与现金流", market_transmission:"跨市场传导", treasury_yields:"美债收益率", jpy_carry:"日元套利"};
   Object.entries(analysis.narrative_blocks || {}).forEach(([key, value]) => {
     if (typeof value === "string") add(titles[key] || key, value);
     else if (value) add(titles[key] || key, [value.label, value.one_liner, value.analysis].filter(Boolean).join("\n\n"));
-  });
-  [["全部关键观察", analysis.key_takeaways], ["全部风险与触发条件", analysis.risk_flags]].forEach(([title, items]) => {
-    if (!items?.length) return;
-    root.appendChild(el("h3", "", title));
-    items.forEach(item => {
-      const block = el("article", "analysis-block");
-      block.append(el("h4", "", item.title), el("p", "analysis-prose", item.text));
-      if (item.condition) block.appendChild(el("p", "analysis-prose", "触发条件：" + item.condition));
-      const list = el("ul", "analysis-evidence");
-      (item.evidence || []).forEach(text => list.appendChild(el("li", "", text)));
-      block.appendChild(list);
-      root.appendChild(block);
-    });
   });
 }
 

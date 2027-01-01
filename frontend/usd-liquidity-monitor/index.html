@@ -25,168 +25,89 @@
     </header>
 
     <main>
-      <section class="section" aria-labelledby="brief-title">
-        <div class="section-head"><h2 id="brief-title">今日简报</h2></div>
+      <details class="report-fold lead-fold" open>
+        <summary id="brief-title">今日结论</summary>
         <article id="daily-brief" class="card daily-brief" aria-live="polite"></article>
-      </section>
-      <section class="section options-section" aria-labelledby="options-title">
-        <div class="section-head"><h2 id="options-title">美股期权与 Gamma</h2></div>
-        <article class="card options-panel" id="options-panel" aria-live="polite"></article>
-        <div id="options-charts" class="chart-grid options-charts"></div>
-      </section>
-      <section class="section" id="cds-section" aria-labelledby="cds-title" hidden>
-        <div class="section-head"><h2 id="cds-title">AI 相关企业 · 五年期 CDS</h2></div>
-        <article id="cds-panel" class="card options-panel"></article>
-        <details class="card report-details">
-          <summary>查看各公司历史成交</summary>
-          <div id="cds-charts" class="chart-grid options-charts"></div>
-        </details>
-      </section>
-      <details class="card full-analysis report-details">
-        <summary>展开资产判断、风险情景与完整分析</summary>
-      <section class="section investment-section" aria-labelledby="investment-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">INVESTMENT RESEARCH</p>
-            <h2 id="investment-title">美股与 BTC · 中期判断</h2>
-          </div>
-          <p class="section-note">支持／压制仅指流动性贡献；资产价格还受其他因素影响。</p>
-        </div>
-        <div id="investment-assessment" aria-live="polite"><p class="empty">等待投资研究结论...</p></div>
-        <details class="card investment-evidence">
-          <summary>中期趋势证据与未来资金日历</summary>
-          <div id="investment-facts"><p class="empty">尚无中期事实。</p></div>
-        </details>
-        <details class="card investment-review">
-          <summary>判断验证记录</summary>
-          <div id="research-review"><p class="empty">等待验证记录...</p></div>
-        </details>
-      </section>
+      </details>
 
-      <!-- 区块1：今日总判断（唯一） -->
-      <section class="section" aria-labelledby="stance-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">OVERALL STANCE</p>
-            <h2 id="stance-title">今日总判断</h2>
-          </div>
-        </div>
+      <details class="report-fold" id="investment-section">
+        <summary id="investment-title">美股与 BTC 的中期判断</summary>
+        <div id="investment-assessment" aria-live="polite"></div>
+      </details>
+      <details class="report-fold">
+        <summary>三种情景与触发条件</summary>
+        <div id="scenario-assessment"></div>
+      </details>
+      <details class="report-fold">
+        <summary id="takeaways-title">关键变化与风险信号</summary>
+        <div id="key-signals" class="key-signals"></div>
+      </details>
+      <details class="report-fold">
+        <summary id="stance-title">资金价格、现金缓冲与市场传导</summary>
         <article class="stance-card card">
           <div class="stance-row">
-            <span class="stance-pill" id="stance-label">--</span>
-            <span class="confidence" id="stance-confidence">置信度：--</span>
-            <span class="stance-jpy" id="stance-jpy">日元Carry：<span id="stance-jpy-label">--</span></span>
+            <span class="stance-pill" id="stance-label"></span>
+            <span class="confidence" id="stance-confidence"></span>
+            <span class="stance-jpy">日元套利 · <span id="stance-jpy-label"></span></span>
           </div>
-          <p class="stance-text" id="stance-one-liner">等待 analysis.json...</p>
           <div class="scale" id="status-scale"></div>
           <div class="axis-grid" id="axis-assessment" aria-label="四轴状态"></div>
         </article>
-      </section>
-
-      <!-- 区块2：时间尺度 -->
-      <section class="section horizon-section" aria-labelledby="horizon-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">SIGNAL HORIZONS</p>
-            <h2 id="horizon-title">即时 · 战术 · 结构</h2>
-          </div>
-          <p class="section-note">区分数据发布频率、信号作用期限与下游传导滞后。</p>
-        </div>
-        <div class="horizon-grid" id="horizon-assessment"><p class="empty">等待期限分析...</p></div>
-      </section>
-
-      <!-- 区块3：关键变化与风险信号（合并） -->
-      <section class="section" aria-labelledby="takeaways-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">KEY SIGNALS</p>
-            <h2 id="takeaways-title">关键变化与风险信号</h2>
-          </div>
-        </div>
-        <div id="key-signals" class="key-signals">
-          <p class="empty">等待分析数据...</p>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="full-analysis-title">
-        <div class="section-head"><div><p class="eyebrow">FULL ANALYSIS</p><h2 id="full-analysis-title">完整分析</h2></div></div>
-        <details class="card full-analysis" id="full-analysis">
-          <summary>展开全部分析正文、关键观察与风险证据</summary>
-          <div id="full-analysis-content"></div>
-        </details>
-      </section>
-
+      </details>
+      <details class="report-fold">
+        <summary id="horizon-title">从未来几天到三个月</summary>
+        <div class="horizon-grid" id="horizon-assessment"></div>
+      </details>
+      <details class="report-fold" id="full-analysis">
+        <summary id="full-analysis-title">美债、日元套利与其他分析</summary>
+        <div id="full-analysis-content" class="card full-analysis"></div>
       </details>
 
-      <!-- 区块3：日常交易雷达（精简） -->
-      <section class="section" aria-labelledby="radar-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">TRADING RADAR</p>
-            <h2 id="radar-title">日常交易雷达</h2>
-          </div>
-          <p class="section-note">首页展示 CORE 核心监控；P0/P1/P2 仅表示上方模型风险优先级。</p>
-        </div>
-        <article class="card radar-card" id="trading-radar"><p class="empty">等待交易雷达数据...</p></article>
-      </section>
-
-      <!-- 区块4：未来美债/T-bill 拍卖日程 -->
-      <section class="section" aria-labelledby="auction-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">TREASURY SUPPLY WATCH</p>
-            <h2 id="auction-title">未来美债 / T-bill 拍卖日程</h2>
-          </div>
-          <p class="section-note">提前看发行日和发行规模：大额 T-bill 供给 + 认购走弱，才是真正的吸收压力。</p>
-        </div>
-        <article class="card auction-card" id="upcoming-auctions"><p class="empty">等待未来拍卖日程...</p></article>
-      </section>
-
-      <!-- 区块5：图表（统一30天，核心6个+折叠） -->
-      <section class="section" aria-labelledby="chart-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">CHARTS</p>
-            <h2 id="chart-title">最近一月</h2>
-          </div>
-        </div>
-        <!-- 核心图表：展开显示 -->
+      <details class="report-fold options-section">
+        <summary id="options-title">美股期权与 Gamma</summary>
+        <article class="card options-panel" id="options-panel" aria-live="polite"></article>
+        <div id="options-charts" class="chart-grid options-charts"></div>
+      </details>
+      <details class="report-fold" id="cds-section" hidden>
+        <summary id="cds-title">AI 相关企业的五年期 CDS</summary>
+        <article id="cds-panel" class="card options-panel"></article>
+        <details class="card report-details">
+          <summary>各公司历史成交</summary>
+          <div id="cds-charts" class="chart-grid options-charts"></div>
+        </details>
+      </details>
+      <details class="report-fold">
+        <summary id="radar-title">日常交易雷达</summary>
+        <article class="card radar-card" id="trading-radar"></article>
+      </details>
+      <details class="report-fold">
+        <summary>中期趋势与未来资金日历</summary>
+        <div id="investment-facts" class="card investment-evidence"></div>
+      </details>
+      <details class="report-fold">
+        <summary id="auction-title">美债与国库券拍卖日程</summary>
+        <article class="card auction-card" id="upcoming-auctions"></article>
+      </details>
+      <details class="report-fold">
+        <summary id="chart-title">最近一月的核心图表</summary>
         <div id="charts-core" class="chart-grid"></div>
-        <!-- 背景图表：折叠显示 -->
-        <details class="chart-details">
-          <summary>更多图表（背景复盘）</summary>
-          <div id="charts-background" class="chart-grid"></div>
-        </details>
-      </section>
-
-      <!-- 区块6：核心指标表（折叠） -->
-      <section class="section" aria-labelledby="indicator-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">INDICATORS</p>
-            <h2 id="indicator-title">核心指标</h2>
-          </div>
-          <p class="section-note">频率、滞后与环比口径贴在表格中，避免不同频率混比。</p>
-        </div>
-        <details class="full-indicators">
-          <summary>展开全量指标表</summary>
-          <div id="indicator-groups" class="indicator-groups"></div>
-        </details>
-      </section>
-
-      <!-- 区块7：数据质量（折叠） -->
-      <section class="section" aria-labelledby="quality-title">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">DATA QUALITY</p>
-            <h2 id="quality-title">数据质量</h2>
-          </div>
-        </div>
-        <details class="quality card" open>
-          <summary>缺失、滞后和降级数据源</summary>
-          <div id="data-quality" class="quality-content"></div>
-        </details>
-      </section>
+      </details>
+      <details class="report-fold">
+        <summary>其他历史图表</summary>
+        <div id="charts-background" class="chart-grid"></div>
+      </details>
+      <details class="report-fold">
+        <summary id="indicator-title">核心指标与观测日期</summary>
+        <div id="indicator-groups" class="indicator-groups"></div>
+      </details>
+      <details class="report-fold">
+        <summary>历次判断与后续表现</summary>
+        <div id="research-review" class="card investment-review"></div>
+      </details>
+      <details class="report-fold">
+        <summary id="quality-title">数据质量与历史缺口</summary>
+        <div id="data-quality" class="quality-content card"></div>
+      </details>
     </main>
   </div>
 

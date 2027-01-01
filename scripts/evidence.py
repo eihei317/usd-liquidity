@@ -245,6 +245,26 @@ def _describe_fact(fact):
     return text + "。"
 
 
+def format_historical_context(fact):
+    """Describe the level separately from the most recent sequence of changes."""
+    context = fact.get("historical_context") or {}
+    moves = context.get("last_five")
+    if not moves or moves["end"] != fact.get("as_of"):
+        return ""
+    parts = []
+    prior = context.get("prior")
+    if prior:
+        parts.append(f"此前{prior['count']}次{context['cadence']}观测中，{prior['below']}次低于本期，"
+                     f"{prior['equal']}次持平，{prior['above']}次更高。")
+    parts.append(f"自{moves['start']}以来的五次变化中，上升{moves['up']}次，下降{moves['down']}次，持平{moves['flat']}次。")
+    peers = context.get("month_end")
+    if peers:
+        period = "季末" if peers["quarter_end"] else "非季末月份的月末"
+        when = f"距{period}还有{peers['days_to_end']}个自然日" if peers["days_to_end"] else f"{period}当天"
+        parts.append(f"此前{peers['count']}次同类观测（{when}），{peers['above']}次高于本期，{peers['equal']}次持平。")
+    return "".join(parts)
+
+
 def format_fact_evidence(fact):
     """Describe a cited observation and disclose the freshness of its source."""
     text = _describe_fact(fact)

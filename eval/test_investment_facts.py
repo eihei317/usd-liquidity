@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.investment_facts import build_market_context, enrich_package, option_package_comparisons
+from scripts.investment_facts import _historical_context, build_market_context, enrich_package, option_package_comparisons
 from scripts import fetchers
 
 
@@ -34,6 +34,28 @@ def snapshot(*metrics, context=None):
 
 
 class InvestmentFacts(unittest.TestCase):
+    def test_context_excludes_today_counts_ties_and_separates_quarter_ends(self):
+        rows = [((date(2022, 1, 1) + timedelta(days=i)).isoformat(), 5.0) for i in range(1095)]
+        rows += [("2024-12-31", 4.999999999999982)]
+        context = _historical_context(rows, "daily", repo=True)
+        self.assertEqual(context["prior"]["equal"], 252)
+        self.assertEqual(context["prior"]["end"], "2024-12-30")
+        self.assertEqual(context["last_five"]["flat"], 5)
+        self.assertEqual(context["month_end"]["count"], 11)
+        self.assertEqual(context["month_end"]["end"], "2024-09-30")
+        self.assertNotIn("month_end", _historical_context(rows[-53:], "daily", repo=True))
+        self.assertNotIn("prior", _historical_context(rows[-52:], "weekly"))
+        self.assertEqual(_historical_context(rows[-53:], "weekly")["prior"]["count"], 52)
+
+    def test_mismatched_latest_policy_date_never_gets_a_repo_reference(self):
+        sofr = metric("SOFR", 90)
+        iorb = metric("IORB", 89)
+        data = package(sofr, iorb)
+        anchor = {"id": "SOFR_ANCHOR", "as_of": sofr["as_of"], "value": 0, "base_fact_ids": ["metric:SOFR", "metric:IORB"]}
+        data["data"]["facts"]["derived_facts"] = [anchor]
+        enrich_package(data, snapshot(sofr, iorb))
+        self.assertNotIn("historical_context", anchor)
+
     def test_windows_are_calculated_from_canonical_source(self):
         m = metric()
         alt = metric(source="alternative")

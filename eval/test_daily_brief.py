@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.daily_brief import build_daily_brief, brief_markdown
-from scripts.analysis_validator import _validate_dominant_factor, _unfresh_fact_ids
+from scripts.analysis_validator import _validate_conclusion, _validate_dominant_factor, _unfresh_fact_ids
 
 CAPTURE_META = {"generated_at_bjt": "2026-11-24 14:43:15 UTC+08:00"}
 
@@ -20,6 +20,28 @@ def comparison(mid, **changes):
 
 
 class DailyBrief(unittest.TestCase):
+    def test_conclusion_requires_distinct_current_checks_and_a_revisitable_reading(self):
+        package = {**CAPTURE_META, "output_contract": {"conclusion_rule": "required"}}
+        facts = {"metric:SOFR": {"as_of": "2026-11-23", "value": 4.0},
+                 "trend:SOFR:5obs": {"as_of": "2026-11-23", "value": 4.0, "base_fact_ids": ["metric:SOFR"]},
+                 "metric:EFFR": {"as_of": "2026-11-23", "value": 3.9},
+                 "metric:OLD": {"as_of": "2026-07-01", "value": 4.1},
+                 "metric:FUTURE": {"as_of": "2026-11-25", "value": 4.1}}
+        stance = {"label": "中性偏紧", "one_liner": "国债抵押融资仍偏贵，银行间的借款成本比较稳定。",
+                  "score_text": "最近几期回购融资的压力主要出现在有抵押借款。银行之间直接拆借的成本还没有同步上升，暂时看不到压力扩散到整个银行体系的证据。对美股而言，接下来几周要留意依赖短期借款的企业。",
+                  "dominant_factor": {"axis": "funding_price", "fact_ids": ["metric:SOFR"]},
+                  "cross_check_ids": ["metric:EFFR"], "watch_fact_ids": ["metric:SOFR"]}
+        for changes in ({}, {"cross_check_ids": ["trend:SOFR:5obs"]}, {"watch_fact_ids": []},
+                        {"watch_fact_ids": ["metric:OLD"]}, {"watch_fact_ids": ["metric:FUTURE"]},
+                        {"score_text": stance["one_liner"]}, {"score_text": "继续观察。"}):
+            errors = []
+            _validate_conclusion({**stance, **changes}, package, facts, _unfresh_fact_ids(facts), errors)
+            self.assertEqual(bool(changes), bool(errors), (changes, errors))
+        brief = build_daily_brief({"stance": stance}, {"catalog": facts})
+        self.assertIn(stance["score_text"], brief_markdown(brief))
+        self.assertEqual(brief["watch_evidence"], [])
+        self.assertEqual(brief["cross_checks"][0]["fact_id"], "metric:EFFR")
+
     def test_primary_driver_requires_a_current_upstream_change(self):
         key = "comparison:SOFR"
         row = comparison("SOFR")

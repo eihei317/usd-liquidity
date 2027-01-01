@@ -66,6 +66,8 @@ class Publication(unittest.TestCase):
             'meta': {'generated_at_bjt': generated, 'data_as_of': generated[:10], 'model': 'gpt-6.1-sol',
                      'input_freshness_note': '数据来自本次测试输入。'},
             'stance': {'label': '中性', 'confidence': '低', 'score_text': '固定测试样本。',
+                       'dominant_factor': {'axis': 'undetermined', 'kind': '暂无明确主因', 'label': '证据不一致', 'fact_ids': []},
+                       'cross_check_ids': [], 'watch_fact_ids': [],
                        'one_liner': '本次记录隔夜融资和资产价格。'},
             'axis_assessment': {
                 key: assessment(mid) for key, mid in [('funding_price', 'SOFR'), ('liquidity_buffer', 'WRESBAL'),
@@ -103,7 +105,7 @@ class Publication(unittest.TestCase):
         manifest = pipeline.read(directory / 'manifest.json')
         self.assertEqual(bundle['analysis']['investment_assessment'], record['assessment'])
         self.assertEqual(pointer['published_at_bjt'], record['published_at_bjt'])
-        self.assertEqual('3.5', manifest['method_version'])
+        self.assertEqual('3.6', manifest['method_version'])
         self.assertEqual('collecting', bundle['research_review']['status'])
         self.assertIn('metric:SOFR', bundle['investment_facts']['catalog'])
         self.assertEqual(6, len(bundle['research_review']['records']))

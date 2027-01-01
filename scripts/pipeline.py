@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, contextlib, datetime, gzip, hashlib, json, os, shutil, sqlite3, subprocess, sys, uuid, time
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'output'
-RESEARCH_VERSION = '3.5'
+RESEARCH_VERSION = '3.6'
 sys.path.insert(0,str(ROOT))
 
 def require_history_complete(coverage):

@@ -1,0 +1,142 @@
+{
+  "schema_version": "3.0",
+  "run_id": "20270101_132039_f033323a",
+  "method_version": "3.6",
+  "model": "gpt-6.1-sol",
+  "source_generated_at_bjt": "2027-01-01T00:51:33+08:00",
+  "source_data_as_of": "2026-12-31",
+  "published_at_bjt": "2027-01-01T13:23:23.103543+08:00",
+  "input_sha256": "e8efbfd30ee48c9b091cb3374ac63219838fc3e3fcc819e493ea69bc7b7e135d",
+  "dedupe_key": "3676921db358ea5bb7cf52e6f5c473ee369795ffeee8e16df34a7ee467e768e0",
+  "historical_snapshot": false,
+  "assessment": {
+    "summary": "未来两周到三个月，最重要的是财政现金释放能否转为较新的准备金改善：目前准备金较早观测下降、逆回购缓冲薄，融资与真实贴现率仍限制持有风险资产。反向证据是财政部账户近月下降、银行拆借稳定及综合金融条件偏松，因而流动性构成温和约束，尚非全面收缩。资产价格只能验证市场反应，不能证明美元供给变化。",
+    "change_summary": "相较上份快照，新增高收益债利差扩大、投资级持平，增加对较弱企业融资的谨慎；核心融资、财政现金、准备金和资产行情均沿用，未出现足以重判美元资金面的新增上游证据。",
+    "equities": {
+      "liquidity_bias": "压制",
+      "confidence": "中等",
+      "horizon": "2—12周",
+      "summary": "真实贴现率偏高与现金缓冲有限主导判断，流动性对美股构成温和压制；远期盈利占比较高的股票更敏感，较弱信用企业还面临续债风险。",
+      "transmission": "真实无风险回报偏高，提高未来盈利折现要求；回购融资溢价存在，限制部分杠杆投资者风险承受。财政现金释放及银行拆借稳定减轻这一约束，不能把名义国债单日下降直接当成持续估值利好。",
+      "confirmation": "标普与纳斯达克综合指数最新下跌，较长窗口也偏弱，与持有环境受约束一致，但不能证明由流动性单独造成。高收益信用转差而投资级稳定，未确认全面企业融资收紧。VIX最新上升，但近月下降；其与过去一个月实际波动的差距仍为负，处于此前有效样本的偏低位置，说明未来报价波动低于近期经历，不能据此判断股市方向或期权盈亏。",
+      "invalidation": "若五年实际收益率连续多个有效观测下降，同时更新周度准备金回升，将把美股流动性判断由压制调向中性。",
+      "coverage_limits": "缺少增长与盈利修正，无法判定实际利率下降是否同时伴随足以抵消估值改善的盈利风险。",
+      "fact_ids": [
+        "metric:DFII5",
+        "metric:DFII7",
+        "trend:DFII5:20obs",
+        "metric:WRESBAL",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "metric:TGA",
+        "metric:EFFR",
+        "market:SP500:level",
+        "market:NASDAQCOM:level",
+        "market:SP500:60obs",
+        "market:NASDAQCOM:60obs",
+        "comparison:BAMLH0A0HYM2",
+        "comparison:BAMLC0A0CM",
+        "trend:VIXCLS:20obs",
+        "option:SPX:iv_minus_rv21",
+        "coverage:growth_earnings"
+      ]
+    },
+    "bitcoin": {
+      "liquidity_bias": "压制",
+      "confidence": "低",
+      "horizon": "2—12周",
+      "summary": "美元现金缓冲与融资条件对比特币仍有约束，近期价格反弹尚不足以改判持有环境。",
+      "transmission": "可用美元现金缺少充足缓冲、融资溢价仍在，会限制高波动资产的杠杆承受能力；现金替代回报偏高也提高持币机会成本。财政现金释放提供反向支持，但尚未由较新准备金确认。",
+      "confirmation": "比特币最新及近段窗口上涨，而更长窗口仍明显回撤，说明价格正在修复；其观测包含周末，与美股交易日窗口不能直接对比，也不能据此确认现货净流入或去杠杆完成。",
+      "invalidation": "若同日SOFR相对准备金利率的溢价连续收窄、更新周度准备金回升，将把比特币美元环境判断由压制调向中性。",
+      "coverage_limits": "缺少比特币现货申赎资金、合约杠杆与清算数据，无法判断反弹是否具有持续资金支持。",
+      "fact_ids": [
+        "derived:RRP_BUFFER",
+        "metric:WRESBAL",
+        "metric:TGA",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "metric:DGS1",
+        "market:CBBTCUSD:level",
+        "market:CBBTCUSD:20obs",
+        "market:CBBTCUSD:60obs",
+        "coverage:btc_flows_leverage"
+      ]
+    },
+    "expectations": {
+      "status": "部分覆盖",
+      "summary": "已有名义国债路径代理及旧金山联储未来短率、期限溢价模型，但直接期货定价和调查共识缺失，市场已计价程度未知。模型较早一天的分量变化只能提供候选解释，不能冒充市场共识。",
+      "fact_ids": [
+        "metric:DGS1",
+        "metric:DGS3",
+        "metric:FRBSF_EXPECTED_SHORT_2Y",
+        "metric:FRBSF_TERM_PREMIUM_2Y",
+        "metric:FRBSF_EXPECTED_SHORT_10Y",
+        "metric:FRBSF_TERM_PREMIUM_10Y",
+        "coverage:direct_expectations"
+      ]
+    },
+    "scenarios": {
+      "base": {
+        "path": "美元资金维持局部偏紧，风险资产缺少持续流动性推动，价格修复仍可能反复。",
+        "trigger": "跨年后回购溢价仍为正但不持续扩大，银行拆借稳定，财政现金没有持续补库，信用未普遍转差。",
+        "invalidation": "准备金回升与融资溢价持续收窄共同出现，或融资溢价扩大并传至银行及信用市场。",
+        "fact_ids": [
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:EFFR",
+          "metric:TGA",
+          "metric:BAMLC0A0CM",
+          "metric:BAMLH0A0HYM2"
+        ]
+      },
+      "upside": {
+        "path": "可用现金改善与真实贴现率下降共同减轻美股和比特币的流动性约束。",
+        "trigger": "财政现金继续释放、更新准备金回升，回购溢价连续收窄，五年及七年实际收益率下降且企业信用不恶化。",
+        "invalidation": "准备金再次下降，或名义收益率下降但真实贴现率没有降低且信用利差扩大。",
+        "fact_ids": [
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:DFII5",
+          "metric:DFII7",
+          "metric:BAMLH0A0HYM2"
+        ]
+      },
+      "downside": {
+        "path": "财政现金吸收在薄缓冲下转为融资压力，杠杆风险承受下降并强化资产估值约束。",
+        "trigger": "快照已公告结算之后，TGA持续上升、准备金下降，同日回购溢价扩大并伴官方工具需求延续，银行拆借或信用利差随后上行。",
+        "invalidation": "结算未伴财政现金积累，回购溢价回落、官方工具需求消退且银行拆借保持稳定。",
+        "fact_ids": [
+          "calendar:7d",
+          "derived:RRP_BUFFER",
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:SRP_ACCEPTED",
+          "metric:EFFR",
+          "metric:BAMLH0A0HYM2"
+        ]
+      }
+    },
+    "next_checks": [
+      "以本期SOFR相对准备金利率的溢价为起点，先取得与年末常备回购使用量同日的融资价格和成交量：若溢价扩大且工具需求延续，调紧判断；若溢价收窄且跨年后工具需求消退，调松判断；银行拆借稳定则限制升级幅度。",
+      "核对下一份周度准备金是否回升，并与对应期间TGA变化对齐；财政现金下降但准备金继续下降时，撤回对现金释放已改善银行缓冲的假设。",
+      "在快照列示的2027-01-05及2027-01-07结算后核对到期额、净筹资和TGA，只有现金积累及融资价格确认才认定发行收紧资金。",
+      "核对五年和七年实际收益率是否连续下降，以及高收益利差扩大是否延续并进入投资级；前者改善股票估值环境，后者削弱改善效果。",
+      "核对比特币价格修复能否延续；在取得现货资金流及合约杠杆前，维持对资金入场和去杠杆完成的未知判断。"
+    ],
+    "change_fact_ids": [
+      "comparison:BAMLH0A0HYM2",
+      "comparison:BAMLC0A0CM",
+      "comparison:SOFR",
+      "comparison:WRESBAL"
+    ]
+  },
+  "entry_rule": "first valid price date >= UTC publication date + 2 calendar days",
+  "evaluation_cutoff_rule": "price date <= UTC evaluation date - 2 calendar days",
+  "record_type": "prospective_research_observation",
+  "previous_run_id": "20270101_004657_67a9030e"
+}

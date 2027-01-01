@@ -1,5 +1,5 @@
 """Create the reader's daily view from one frozen analysis and its own facts."""
-from scripts.evidence import format_fact_evidence
+from scripts.evidence import format_fact_evidence, format_historical_context
 from scripts.investment_review import BJT, _timestamp
 
 
@@ -48,6 +48,18 @@ def _brief_evidence(analysis, research, catalog, usable):
     return [{"fact_id": row["fact_id"], "text": format_fact_evidence(row)} for row in rows]
 
 
+def _supporting_evidence(keys, catalog, shown):
+    rows = []
+    for key in keys:
+        if key in shown or key not in catalog:
+            continue
+        fact = catalog[key]
+        context = format_historical_context(fact)
+        rows.append({"fact_id": key, "text": format_fact_evidence(fact), "context": context})
+        shown.add(key)
+    return rows
+
+
 def build_daily_brief(analysis, investment):
     research = analysis.get("investment_assessment") or {}
     stance = analysis.get("stance") or {}
@@ -80,18 +92,22 @@ def build_daily_brief(analysis, investment):
                            "confidence": asset.get("confidence", ""), "summary": asset.get("summary", ""),
                            "invalidation": asset.get("invalidation", "")})
     driver = stance.get("dominant_factor") or {}
+    shown = set()
     lead = None
     if driver:
-        lead = {"label": driver.get("label"), "kind": driver.get("kind"), "evidence": [
-            {"fact_id": key, "text": format_fact_evidence(catalog[key])}
-            for key in driver.get("fact_ids", []) if key in catalog
-        ]}
-    shown = {item["fact_id"] for item in (lead or {}).get("evidence", [])}
-    evidence = [item for item in _brief_evidence(analysis, research, catalog, usable) if item["fact_id"] not in shown]
+        lead = {"label": driver.get("label"), "kind": driver.get("kind"),
+                "evidence": _supporting_evidence(driver.get("fact_ids", []), catalog, shown)}
+    checks = _supporting_evidence(stance.get("cross_check_ids", []), catalog, shown)
+    comparison_evidence = _brief_evidence(analysis, research, catalog, usable)
+    evidence = [item for item in comparison_evidence if item["fact_id"] not in shown]
+    shown.update(item["fact_id"] for item in evidence)
+    watch_evidence = _supporting_evidence(stance.get("watch_fact_ids", []), catalog, shown)
     return {
         "date": generated,
         "stance": stance.get("label", ""), "confidence": stance.get("confidence", ""),
         "headline": stance.get("one_liner") or stance.get("summary", ""),
+        "explanation": stance.get("score_text", ""),
+        "cross_checks": checks, "watch_evidence": watch_evidence,
         "dominant_factor": lead,
         "comparison": comparison, "evidence": evidence, "assets": assets,
         "watch": next(iter(research.get("next_checks") or []), ""),
@@ -109,13 +125,19 @@ def brief_markdown(brief):
         label = lead["kind"] if lead["kind"] == "暂无明确主因" else lead["label"] + " · " + lead["kind"]
         lines += ["", "**当前主因** " + label]
     lines += ["", brief["headline"]]
-    if lead and lead["evidence"]:
-        lines += ["", *("- " + item["text"] for item in lead["evidence"])]
+    if brief.get("explanation") and brief["explanation"] != brief["headline"]:
+        lines += ["", brief["explanation"]]
     if brief["alerts"]:
         lines += ["", "## 当前风险", "", *("- " + alert for alert in brief["alerts"])]
     lines += ["", "## 比上次有什么变化", "", brief["comparison"]]
-    if brief["evidence"]:
-        lines += ["", *("- " + item["text"] for item in brief["evidence"])]
+    if brief["watch"]:
+        lines += ["", "## 接下来观察", "", brief["watch"]]
+    for title, rows in (("主因依据", (lead or {}).get("evidence")), ("交叉核对", brief.get("cross_checks")),
+                        ("较上期的读数", brief["evidence"]), ("下次核对的起点", brief.get("watch_evidence"))):
+        if rows:
+            lines += ["", f"<details><summary>{title}</summary>", ""]
+            lines += ["- " + row["text"] + row.get("context", "") for row in rows]
+            lines += ["", "</details>"]
     if brief["assets"]:
         lines += ["", "## 对美股和 BTC 的影响", ""]
         for asset in brief["assets"]:
@@ -123,7 +145,5 @@ def brief_markdown(brief):
             lines.append(f"- **{asset['name']}**{'（' + context + '）' if context else ''}{asset['summary']}")
             if asset.get("invalidation"):
                 lines.append(f"  改判条件：{asset['invalidation']}")
-    if brief["watch"]:
-        lines += ["", "## 接下来观察", "", brief["watch"]]
     lines += ["", "[查看完整看板、趋势、判断失效条件与历史覆盖](dashboard.html)"]
     return "\n".join(lines) + "\n"

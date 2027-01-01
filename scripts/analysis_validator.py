@@ -96,6 +96,8 @@ ANALYSIS_JSON_SCHEMA: Dict[str, Any] = {
                 "confidence": {"type": "string", "enum": CONFIDENCE_LABELS},
                 "score_text": _TEXT_SCHEMA,
                 "one_liner": _TEXT_SCHEMA,
+                "cross_check_ids": {**_STRING_ARRAY_SCHEMA, "minItems": 0, "maxItems": 2},
+                "watch_fact_ids": {**_STRING_ARRAY_SCHEMA, "minItems": 0, "maxItems": 1},
                 "dominant_factor": {
                     "type": "object", "additionalProperties": False,
                     "required": ["axis", "kind", "label", "fact_ids"],
@@ -775,6 +777,50 @@ def _unfresh_fact_ids(facts: Mapping[str, Mapping[str, Any]]) -> Set[str]:
     return unfresh
 
 
+def _validate_conclusion(stance, package, facts, unfresh, errors):
+    if not (package.get("output_contract") or {}).get("conclusion_rule") or not isinstance(stance, dict):
+        return
+    driver = stance.get("dominant_factor")
+    if not isinstance(driver, dict):
+        return
+    limited = driver.get("axis") == "undetermined" or stance.get("label") == "数据不足"
+    headline, explanation = stance.get("one_liner"), stance.get("score_text")
+    if isinstance(headline, str) and isinstance(explanation, str):
+        lead, body = (re.sub(r"\s+", "", part) for part in (headline, explanation))
+        if len(lead) + len(body) > 300 or (not limited and len(lead) + len(body) < 90):
+            errors.append("$.stance.score_text: 结论和解释合计90至300字，写出影响范围、依据和主要限制。")
+        if lead and (lead.rstrip("。") in body or body.rstrip("。") in lead):
+            errors.append("$.stance.score_text: 解释不能照抄标题，请说清另一条证据如何影响判断。")
+
+    primary = driver.get("fact_ids")
+    if not isinstance(primary, list) or not all(isinstance(key, str) for key in primary):
+        return
+    primary_roots = set().union(*(_p0_roots(key, facts) for key in primary))
+    cutoff = str(package.get("generated_at_bjt", ""))[:10]
+    from scripts.investment_facts import _freshness
+    for field, keys in (("dominant_factor.fact_ids", primary), ("cross_check_ids", stance.get("cross_check_ids")),
+                        ("watch_fact_ids", stance.get("watch_fact_ids"))):
+        path = "$.stance." + field
+        if not isinstance(keys, list) or (not limited and not keys):
+            errors.append(f"{path}: 请按首页结论约定给出可核对的引用。")
+            continue
+        roots = set()
+        for key in keys:
+            row = facts.get(key) if isinstance(key, str) else None
+            # A comparison's own frequency describes the reports, not the underlying series.
+            underlying = (row or {}).get("base_fact_ids") or []
+            source = facts.get(underlying[0], {}) if underlying and key.startswith("comparison:") else {}
+            if (not row or key in unfresh or not key.startswith(("metric:", "derived:", "comparison:", "trend:", "market:"))
+                    or not _finite_number(row.get("value")) or not _parse_date(cutoff)
+                    or _freshness({"status": "ok", **row, "frequency": source.get("frequency") or row.get("frequency")}, cutoff)[0] != "ok"):
+                errors.append(f"{path}: {key} 需要有数值、日期及有效来源，且在快照时仍可用。")
+                continue
+            roots.update(_p0_roots(key, facts))
+        if field == "cross_check_ids" and keys and (set(primary).intersection(k for k in keys if isinstance(k, str))
+                                                    or not roots.difference(primary_roots)):
+            errors.append(f"{path}: 交叉核对需提供另一项底层观测，同一个读数的多个窗口不能互相印证。")
+
+
 def _validate_dominant_factor(candidate, package, facts, unfresh, errors):
     stance = candidate.get("stance") or {}
     if not isinstance(stance, dict):
@@ -1077,7 +1123,7 @@ def _option_texts(value, path="$", refs=None, scenario=False):
 def _validate_option_claims(candidate, package, facts, errors):
     # Old packages retain the contract used to generate them. In the current
     # contract even a complete unsigned chain contains no signed dealer inventory.
-    if package.get("research_version") not in {"3.2", "3.3", "3.4", "3.5"} and not any(fid.startswith("option:") for fid in facts):
+    if package.get("research_version") not in {"3.2", "3.3", "3.4", "3.5", "3.6"} and not any(fid.startswith("option:") for fid in facts):
         return
     for path, text, refs, scenario in _option_texts(candidate):
         for sentence in re.split(r"[。；;！!\n]|(?:但是|但(?!凡)|然而|不过|其实|实际上|\bbut\b)", text, flags=re.I):
@@ -1188,10 +1234,11 @@ def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     _validate_required_modules(candidate, model_input, errors)
     _validate_uncited_predictions(candidate, errors)
     _validate_option_claims(candidate, model_input, facts, errors)
-    if model_input.get("research_version") == "3.5":
+    if model_input.get("research_version") in {"3.5", "3.6"}:
         _validate_cds_claims(candidate, facts, errors)
     unfresh = _unfresh_fact_ids(facts)
     _validate_dominant_factor(candidate, model_input, facts, unfresh, errors)
+    _validate_conclusion(candidate.get("stance"), model_input, facts, unfresh, errors)
     errors.extend(validate_investment(candidate, model_input, facts, unfresh))
     return errors
 
