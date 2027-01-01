@@ -1228,7 +1228,7 @@ h1 {
 .brief-explanation { font-size: 16px; margin-bottom: 10px; white-space: pre-line; }
 .brief-sources { margin-top: 8px; }
 .brief-sources summary { color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
-.brief-reference { margin: 3px 0 8px; font-size: 13px; }
+.brief-reference { color: var(--muted); margin: 3px 0 8px; font-size: 13px; }
 .brief-watch { margin-top: 18px; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--bg-soft); }
 .brief-watch > h3:first-child { margin-top: 0; }
 .brief-watch p { margin-bottom: 0; }

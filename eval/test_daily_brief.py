@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.daily_brief import build_daily_brief, brief_markdown
+from scripts.daily_brief import build_daily_brief, brief_markdown, watch_reference
 from scripts.analysis_validator import _validate_conclusion, _validate_dominant_factor, _unfresh_fact_ids
 
 CAPTURE_META = {"generated_at_bjt": "2026-11-24 14:43:15 UTC+08:00"}
@@ -20,6 +20,27 @@ def comparison(mid, **changes):
 
 
 class DailyBrief(unittest.TestCase):
+    def test_previous_watch_follows_only_the_matching_published_capture_and_basis(self):
+        key = "derived:SOFR_ANCHOR"
+        then = {"fact_id": key, "id": "SOFR_ANCHOR", "name": "SOFR-IORB", "value": 3, "unit": "bp",
+                "as_of": "2026-11-20", "base_fact_ids": ["metric:SOFR", "metric:IORB"], "frequency": "daily"}
+        parents = {fid: {"source": "official", "unit": "%", "status": "ok", "as_of": "2026-11-20"}
+                   for fid in then["base_fact_ids"]}
+        old = {"source_generated_at_bjt": "2026-11-22", "published_at_bjt": "2026-11-22T09:00:00+08:00",
+               "watch_reference": watch_reference(key, {**parents, key: then})}
+        catalog = {**parents, key: dict(then)}
+        investment = {"catalog": catalog, "comparison_facts": [comparison("SOFR")]}
+        def follow(records):
+            return build_daily_brief({"meta": CAPTURE_META}, investment, records=records)["follow_up"]
+        self.assertEqual(follow([old])["kind"], "unchanged")
+        catalog[key]["value"] = 5
+        self.assertEqual(follow([old])["kind"], "revision_same_observation_date")
+        catalog[key]["as_of"] = "2026-11-23"
+        self.assertIn("增加2基点", follow([old])["text"])
+        self.assertIsNone(follow([dict(old, source_generated_at_bjt=CAPTURE_META["generated_at_bjt"])]))
+        catalog["metric:IORB"]["source"] = "other"
+        self.assertIsNone(follow([old]))
+
     def test_conclusion_requires_distinct_current_checks_and_a_revisitable_reading(self):
         package = {**CAPTURE_META, "output_contract": {"conclusion_rule": "required"}}
         facts = {"metric:SOFR": {"as_of": "2026-11-23", "value": 4.0},

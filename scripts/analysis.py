@@ -629,7 +629,7 @@ def analysis_output_contract() -> Dict[str, Any]:
         "format": "strict_json_only",
         "language": "中文",
         "style": "用普通话先说结论，再说为什么、影响谁、哪里还需要确认。首段和解释合计约150到220字，避免重复。",
-        "conclusion_rule": "stance.one_liner 是一句短结论，stance.score_text 是首页解释，写出主因相对历史的位置、支持或限制判断的另一条证据、对未来几周美股的含义。两段合计90到300字。stance.cross_check_ids 引用一到两条不同于主因依据的有效读数，至少一项有独立底层来源。stance.watch_fact_ids 引用一条与 next_checks 首项对应的当前读数，首项说明条件和改判方向。仅在暂无明确主因或数据不足时允许这两组引用为空。",
+        "conclusion_rule": "stance.one_liner 是一句短结论，stance.score_text 是首页解释，写出主因相对历史的位置、支持或限制判断的另一条证据、对未来几周美股的含义。两段合计90到300字。stance.cross_check_ids 引用一到两条不同于主因依据的有效读数，至少一项有独立底层来源。stance.watch_fact_ids 引用一条与 next_checks 首项对应的当前 metric 或 derived 读数，供下一期跟踪。首项说明变化条件和改判方向。仅在暂无明确主因或数据不足时允许这两组引用为空。",
         "forbidden_outputs": ["html", "markdown", "code_fence", "free_text_before_or_after_json"],
         "required_top_level_fields": ["meta", "stance", "axis_assessment", "horizon_assessment", "key_takeaways", "risk_flags", "narrative_blocks"],
         "fact_scope_rule": "只用 data.facts 内的原始、派生、事件、日元、质量及已提供的投资研究事实。只引用程序给出的值和窗口，不用旧报告、规则分数或图形推算。",

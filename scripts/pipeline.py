@@ -361,9 +361,13 @@ def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
                         'catalog':_collect_facts(package)[0]}
             published_at=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat()
             review={}
+            records = []
+            from scripts.daily_brief import build_daily_brief, brief_markdown, watch_reference
             if analysis.get('investment_assessment'):
                 from scripts.investment_review import create_research_record,build_research_review,load_published_records
                 record=create_research_record(rid,analysis,package,published_at,digest)
+                watch_ids = analysis.get('stance', {}).get('watch_fact_ids', [])
+                record['watch_reference'] = watch_reference(next(iter(watch_ids), None), investment['catalog'])
                 record['previous_run_id']=current['run_id'] if current else None
                 atomic(dest/'research_record.json',record)
                 context=read(latest/'investment_market_context.json') if (latest/'investment_market_context.json').exists() else {}
@@ -375,8 +379,7 @@ def run(mode, source_run=None, candidate=None, *, if_vix_caught_up=False):
                 if history_gaps:
                     review['methodology_note']+='早期研究归档不完整，缺失运行 '+', '.join(row['run_id'] for row in history_gaps)+' 及其更早链路。当前统计覆盖通过清单校验的记录。'
                 atomic(dest/'research_review.json',review)
-            from scripts.daily_brief import build_daily_brief, brief_markdown
-            daily_brief = build_daily_brief(analysis, investment)
+            daily_brief = build_daily_brief(analysis, investment, records=records, reanalyzed=mode=='reanalyze')
             bundle={'run_id':rid,'input_sha256':digest,'dashboard':dashboard,'analysis':analysis,'investment_facts':investment,'research_review':review,'daily_brief':daily_brief}
             atomic(dest/'bundle.json',bundle)
             (dest/'brief.md').write_text(brief_markdown(daily_brief),encoding='utf-8')

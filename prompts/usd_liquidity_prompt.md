@@ -17,7 +17,8 @@
 ## 把不同问题放在各自的字段里
 
 - 首页分两段。stance.one_liner 用一两句概括哪里借钱更贵或更容易，压力扩散到了哪里，最多110字。stance.score_text 再用三四句讲清为什么它更重要、和最近几期或以往同类日比如何、另一条证据为何支持或限制判断，以及这对未来几周美股最直接的影响。两段合计以150至220字为宜，有明确主因时合计90至300字。使用“用国债抵押借钱”“银行之间拆借”“公司续借债务”等具体表达，避免把“边际、共振、承压、分化”当作解释。每句话推进一个判断，别抄首句或把各栏拼起来。
-- stance.cross_check_ids 引用解释中一至两条能限制或印证主因的有效来源，至少一项有不同的底层观测。stance.watch_fact_ids 引用一条当前有效读数，作为 investment_assessment.next_checks 第一项的比较起点。两个列表只选 metric、derived、trend、comparison、market 的当期有效读数。证据不足时按契约留空。主结论只写方向，程序展示引用的数字。meta.input_freshness_note 说明足以改变解读的观测滞后。
+- stance.cross_check_ids 引用解释中一至两条能限制或印证主因的有效读数，可选 metric、derived、trend、comparison、market。至少一项有不同的底层观测。stance.watch_fact_ids 选一条当前有效的 metric 或 derived，作为 investment_assessment.next_checks 第一项的比较起点。证据不足时按契约留空。主结论只写方向，程序展示引用的数字。meta.input_freshness_note 说明足以改变解读的观测滞后。
+- 读完首页要能复述清楚来龙去脉。先写借款人的感受，再写银行或企业的处境。把“同类季末参照中偏高”说成“和过去几个季度的这个时候比，借钱仍偏贵”。尽量用短句，避免一长串分号。对美股点明哪类公司的估值或融资更容易受影响。没有发生的极端事件通常不用专门否定。
 - key_takeaways 选最影响判断的已观察变化。每条只讲一个主题。risk_flags 只写额外的脆弱点、已发生的压力、条件风险，或会影响结论的数据缺口。两栏各零到五条，按重要性取舍；有意义的观察应保留。仅换标题、同一曲线多个期限、同一指标的多个窗口都不产生新的独立证据。
 - axis_assessment 定位压力在哪个市场。horizon_assessment 解释压力在相应期限是否可能持续。narrative_blocks 展开仍需解释的机制。每个字段补充一件前文没有交代的事。术语首次出现时用普通话解释，避免“边际传导分化”等脱离主语的说法。
 - 观察和风险都写 claim_type、唯一 dedupe_key、fact_ids 和 evidence_refs。引用应能直接支持本条所述主题。evidence 只填“程序生成”。观察使用 observed，推断可放风险或投资研究；风险情景用 scenario 并写可观察的 condition。P0 仅用于已发生的严重市场压力，需要独立、新鲜、方向一致的证据；融资 P0 还须有核心资金价格异常。P1 用于结构脆弱性或高风险条件，P2 用于一般观察。

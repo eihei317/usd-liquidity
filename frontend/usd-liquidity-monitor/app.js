@@ -77,6 +77,9 @@ function renderDailyBrief(analysis) {
     heading.appendChild(el("span", "brief-driver", label));
   }
   root.appendChild(heading);
+  if (brief.reanalyzed) {
+    root.appendChild(el("p", "brief-reference", "本次使用已采集的数据重新分析，变化与上一个采集时点比较。"));
+  }
   root.appendChild(el("p", "brief-headline", brief.headline || "本期缺少总判断。"));
   const explanation = brief.explanation || analysis.stance?.score_text;
   if (explanation && explanation !== brief.headline) {
@@ -86,6 +89,9 @@ function renderDailyBrief(analysis) {
   appendBriefEvidence(root, "主因与交叉核对", [...(driver?.evidence || []), ...(brief.cross_checks || [])]);
   if (brief.comparison) {
     root.append(el("h3", "", "与上期相比"), el("p", "", brief.comparison));
+    if (brief.follow_up?.text) {
+      root.appendChild(el("p", "brief-reference", "上期关注的读数 · " + brief.follow_up.text));
+    }
     appendBriefEvidence(root, "查看变化明细", brief.evidence);
   }
   if (brief.assets?.length) {
@@ -979,19 +985,23 @@ function formatTableValue(value, unit) {
 // Chart.js needs a visible container to calculate canvas dimensions.
 function mountChartGroup(container, charts) {
   const fold = container.closest?.("details");
-  if (!fold) {
-    container.replaceChildren(...charts.map(renderChartCard));
-    return;
-  }
   container.replaceChildren();
-  fold.ontoggle = () => {
-    if (!fold.open || !charts.length) return;
-    if (!container.childElementCount) container.replaceChildren(...charts.map(renderChartCard));
-    for (const chart of chartInstances) {
-      if (container.contains(chart.canvas)) chart.resize();
+  const mounted = [];
+  function draw() {
+    if (fold && !fold.open) return;
+    if (mounted.length) {
+      mounted.forEach(chart => chart.resize());
+      return;
     }
-  };
-  if (fold.open) fold.ontoggle();
+    container.replaceChildren();
+    for (const chart of charts) {
+      const instance = renderChartCard(chart, container);
+      if (instance) mounted.push(instance);
+    }
+    chartInstances.push(...mounted);
+  }
+  if (fold) fold.ontoggle = draw;
+  draw();
 }
 
 function renderCharts(charts, chartGroups, dashboard) {
@@ -1100,10 +1110,11 @@ function renderChartStats(chart) {
   return root;
 }
 
-function renderChartCard(rawChart) {
+function renderChartCard(rawChart, container) {
   const isCDS = rawChart.id.startsWith("cds_");
   const chart = rawChart.id.startsWith("options_") || isCDS ? rawChart : limitChartToRecentMonth(rawChart);
   const card = el("article", "card chart-card");
+  container.appendChild(card);
   card.appendChild(el("h3", "", chart.title));
   if (!isCDS) card.appendChild(renderChartStats(chart));
   if (!chart.series || !chart.series.length) {
@@ -1113,13 +1124,9 @@ function renderChartCard(rawChart) {
     const canvas = document.createElement("canvas");
     chartBox.appendChild(canvas);
     card.appendChild(chartBox);
-    const chartInstance = drawChartJS(chart, canvas);
-    if (chartInstance) {
-      chartInstances.push(chartInstance);
-    }
     card.appendChild(renderLegend(chart.series));
+    return drawChartJS(chart, canvas);
   }
-  return card;
 }
 
 function renderLegend(series) {
@@ -1197,6 +1204,7 @@ function drawChartJS(chart, canvas) {
     type: "line",
     data: { labels, datasets },
     options: {
+      animation: false,
       responsive: true,
       maintainAspectRatio: false,
       interaction: {

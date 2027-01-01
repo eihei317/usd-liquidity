@@ -807,6 +807,9 @@ def _validate_conclusion(stance, package, facts, unfresh, errors):
         roots = set()
         for key in keys:
             row = facts.get(key) if isinstance(key, str) else None
+            if field == "watch_fact_ids" and row and not key.startswith(("metric:", "derived:")):
+                errors.append(f"{path}: 选一条可在下期直接对照的 metric 或 derived 读数。")
+                continue
             # A comparison's own frequency describes the reports, not the underlying series.
             underlying = (row or {}).get("base_fact_ids") or []
             source = facts.get(underlying[0], {}) if underlying and key.startswith("comparison:") else {}
