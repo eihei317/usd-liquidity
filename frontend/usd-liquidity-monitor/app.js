@@ -3,7 +3,7 @@ const DATA_URLS = {
   analysis: "/output/latest/analysis.json"
 };
 
-const chartColors = ["#c17a0b", "#775a44", "#667c49", "#a34b3a", "#77618a", "#52737d"];
+const chartColors = ["#57554e", "#637b94", "#667c49", "#a34b3a", "#77618a", "#52737d"];
 let chartInstances = [];
 
 function el(tag, className, text) {
@@ -267,8 +267,8 @@ function renderOverviewChart(dashboard, host) {
           const area = chart.chartArea;
           if (!area) return "transparent";
           const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
-          gradient.addColorStop(0, "rgba(243, 183, 44, .34)");
-          gradient.addColorStop(1, "rgba(243, 183, 44, .018)");
+          gradient.addColorStop(0, "rgba(107, 103, 91, .17)");
+          gradient.addColorStop(1, "rgba(107, 103, 91, .012)");
           return gradient;
         },
         pointRadius: ctx => ctx.dataIndex === dates.length-1 ? 4 : 0, pointHoverRadius:5,
@@ -278,17 +278,17 @@ function renderOverviewChart(dashboard, host) {
         interaction:{mode:"index", intersect:false}, layout:{padding:{right:6}},
         scales:{
           x:{border:{display:false}, grid:{display:false}, ticks:{
-            color:"#766955", font:{size:11}, maxRotation:0, autoSkip:false, padding:7,
+            color:"#716e64", font:{size:11}, maxRotation:0, autoSkip:false, padding:7,
             callback(value, i) {
               const intervals = Math.min(dates.length - 1, this.width < 440 ? 4 : 6);
               const step = (dates.length - 1) / intervals;
               return !intervals || Math.round(Math.round(i / step) * step) === i ? dates[i].slice(5).replace("-", "/") : "";
             }
           }},
-          y:{border:{display:false}, grid:{drawTicks:false, color: c => c.tick?.value === 0 ? "#cfbea1" : "#eee8db"},
-            ticks:{color:"#766955",font:{size:11},padding:9, maxTicksLimit:6,precision:decimals}}
+          y:{border:{display:false}, grid:{drawTicks:false, color: c => c.tick?.value === 0 ? "#cac7bc" : "#eae8e1"},
+            ticks:{color:"#716e64",font:{size:11},padding:9, maxTicksLimit:6,precision:decimals}}
         },
-        plugins:{legend:{display:false},tooltip:{displayColors:false,backgroundColor:"#392d21",padding:11,
+        plugins:{legend:{display:false},tooltip:{displayColors:false,backgroundColor:"#34332e",padding:11,
           callbacks:{label: context => caption + "  " + format(context.raw) + " " + unit}}}
       }
     });
@@ -1626,23 +1626,23 @@ function renderLegend(series) {
 function buildScales(chart, unit) {
   const base = {
     x: {
-      ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 }, color: "#756b5d" },
-      grid: { color: "#efe9df" }
+      ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 }, color: "#716e64" },
+      grid: { color: "#eae8e1" }
     },
     y: {
       type: "linear",
       position: "left",
-      title: { display: true, text: chart.y_axes?.y || unit, color: "#5b4a37", font: { size: 11 } },
-      ticks: { font: { size: 10 }, color: "#756b5d" },
-      grid: { color: "#efe9df" }
+      title: { display: true, text: chart.y_axes?.y || unit, color: "#55534a", font: { size: 11 } },
+      ticks: { font: { size: 10 }, color: "#716e64" },
+      grid: { color: "#eae8e1" }
     }
   };
   if (chart.dual_axis) {
     base.y1 = {
       type: "linear",
       position: "right",
-      title: { display: true, text: chart.y_axes?.y1 || unit, color: "#5b4a37", font: { size: 11 } },
-      ticks: { font: { size: 10 }, color: "#756b5d" },
+      title: { display: true, text: chart.y_axes?.y1 || unit, color: "#55534a", font: { size: 11 } },
+      ticks: { font: { size: 10 }, color: "#716e64" },
       grid: { drawOnChartArea: false }
     };
   }
@@ -1694,10 +1694,10 @@ function drawChartJS(chart, canvas) {
       },
       plugins: {
         tooltip: {
-          backgroundColor: "#392d21",
-          titleColor: "#fffaf1",
-          bodyColor: "#fffaf1",
-          borderColor: "#584732",
+          backgroundColor: "#34332e",
+          titleColor: "#fffefa",
+          bodyColor: "#fffefa",
+          borderColor: "#4e4c46",
           borderWidth: 1,
           callbacks: {
             title: (items) => items[0].label,
