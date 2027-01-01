@@ -1,17 +1,22 @@
 """Market diagnostics from frozen observations. Never used to score funding stress."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import sqlite3
 from contextlib import closing
-from datetime import date
+from datetime import date, timedelta
 
 from .investment_facts import _frequency_label, _freshness, _metric_rows, _points
+from .investment_review import BJT, _timestamp
 from .option_volatility import _CONFIRMED_REFERENCE_CLOSURES
 from .utils import RATE_LABELS
 
-FACT_ID = "diagnostic:SP500:linkage"
+ASSETS = {
+    "SP500": ("标普500", "equity_linkage", "market_checks", "sp500_linkage"),
+    "CBBTCUSD": ("BTC", "btc_linkage", "btc_checks", "btc_linkage"),
+}
 WINDOW = 60
 # Use a small, explicit basis per channel. Do not also enter the same curve's
 # nominal belly, its component real yields and their derived spreads.
@@ -255,7 +260,8 @@ def _inputs(data, snapshot, db, cutoff, prices, sessions):
     return factors, sorted(checks, key=lambda x: -x["smaller_pct"]), unavailable
 
 
-def _summary(changes, points, blocks, factors, latest):
+def _summary(changes, points, blocks, factors, latest, symbol):
+    name = ASSETS[symbol][0]
     current = points[-1]
     details = []
     recent = _single_factors(changes[-WINDOW:], factors)
@@ -266,52 +272,113 @@ def _summary(changes, points, blocks, factors, latest):
             unit = "bp" if key in BASIS else {"DTWEXBGS": "指数点", "USDJPY": "日元/美元"}.get(key, "USD bn")
             details.append({"group": group, "key": key, "name": label, "unit": unit,
                             "recent": recent.get(key), "longer": longer.get(key), "movement": movement})
-    return {"fact_id": FACT_ID, "name": "标普500与资金变量的历史联动", "role": "market_confirmation",
-            "as_of": current["date"], "latest_sp500": latest, "status": "ok",
+    return {"fact_id": f"diagnostic:{symbol}:linkage", "name": name + "与资金变量的历史联动", "role": "market_confirmation",
+            "as_of": current["date"], "latest_price": latest, "status": "ok",
             "prior_60": points[-WINDOW-1]["recent"] if len(points) > WINDOW else None,
             "factors": details, **current,
-            "method": "按相同观测日区间，用标普500日收益对各组日变化做含截距回归。recent与longer用最近60、120个有效区间。"
+            "method": f"按相同美国交易日区间，用{name}区间收益对各组变化做含截距回归。recent与longer用最近60、120个有效区间。"
                       "loss_pp是去掉该组或变量后调整R²下降的百分点，可为负，不能相加。leader仅表示两窗首位一致。"
                       "positive是控制其他变量后的同向关系。overlap表示其余变量能解释该项超过九成的变动。"
                       "movement按各自日期比较最新变动，smaller_pct表示以往绝对变动较小的占比。仅回看，数据可迟报及修订。"}
 
 
-def attach_linkage(package, snapshot, market, db_path):
-    data = package["data"]["facts"]
-    investment = data["investment"]
-    cutoff = package["generated_at_bjt"][:10]
+def _calculate(symbol, data, snapshot, market, db, cutoff):
+    name, _, _, table = ASSETS[symbol]
     market_history = market.get("price_history", {})
-    prices = {day: value for day, value in _points(market_history.get("SP500"), cutoff) if value > 0}
+    prices = {day: value for day, value in _points(market_history.get(symbol), cutoff) if value > 0}
     latest = max(prices, default=None)
-    sessions = set(prices) | (set(dict(_points(market_history.get("NASDAQCOM"), cutoff)))
-                              - _CONFIRMED_REFERENCE_CLOSURES.keys())
-    if (market.get("series", {}).get("SP500", {}).get("status") != "ok" or not latest
-            or (date.fromisoformat(cutoff) - date.fromisoformat(latest)).days > 5):
+    # The explanatory variables follow US business days. A Friday-to-Monday
+    # interval uses Friday and Monday BTC prices, never synthetic weekend rates.
+    sessions = {d for sid in ("SP500", "NASDAQCOM") for d, v in _points(market_history.get(sid), cutoff)
+                if v > 0 and d not in _CONFIRMED_REFERENCE_CLOSURES}
+    if (market.get("series", {}).get(symbol, {}).get("status") != "ok" or not latest
+            or (date.fromisoformat(cutoff) - date.fromisoformat(latest)).days > (2 if symbol == "CBBTCUSD" else 5)):
         prices = {}
-    with closing(sqlite3.connect(db_path)) as db, db:
-        factors, checks, unavailable = _inputs(data, snapshot, db, cutoff, prices, sessions)
-        blocks = {group: {key: name for key, name in labels.items() if key in factors}
-                  for group, labels in BLOCKS.items() if any(key in factors for key in labels)}
-        changes, gaps, points = [], [], []
-        if len(blocks) >= 2 and prices:
-            changes, gaps = _matched_changes(factors, prices, sessions)
-            points = _rolling(changes, blocks)
-        db.execute("CREATE TABLE IF NOT EXISTS sp500_linkage (as_of TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-        db.execute("DELETE FROM sp500_linkage")
-        db.executemany("INSERT INTO sp500_linkage VALUES (?, ?)",
-                       ((r["date"], json.dumps(r, allow_nan=False, separators=(",", ":"))) for r in points))
+    factors, checks, unavailable = _inputs(data, snapshot, db, cutoff, prices, sessions)
+    blocks = {group: {key: label for key, label in labels.items() if key in factors}
+              for group, labels in BLOCKS.items() if any(key in factors for key in labels)}
+    changes, gaps, points = [], [], []
+    if len(blocks) >= 2 and prices:
+        changes, gaps = _matched_changes(factors, prices, sessions)
+        points = _rolling(changes, blocks)
+    db.execute(f"CREATE TABLE IF NOT EXISTS {table} (as_of TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+    db.execute(f"DELETE FROM {table}")
+    db.executemany(f"INSERT INTO {table} VALUES (?, ?)",
+                   ((r["date"], json.dumps(r, allow_nan=False, separators=(",", ":"))) for r in points))
     observed = [r["date"] for r in points if r["recent"]]
     missing = [r["date"] for r in points if not r["recent"]]
-    row = {"kind": "linkage", "id": FACT_ID, "source": "标普500日收益与同区间资金、利率及汇率变化",
+    row = {"kind": "linkage", "id": f"diagnostic:{symbol}:linkage", "source": name + "收益与同区间资金、利率及汇率变化",
            "observations": len(observed), "first": observed[0] if observed else None,
            "last": observed[-1] if observed else None, "optional": True,
            "status": "history_available" if len(observed) > 1 else "missing_history"}
-    audit = {"blocks": blocks, "unavailable": unavailable, "latest_sp500": latest,
+    audit = {"blocks": blocks, "unavailable": unavailable, "latest_price": latest,
              "skipped_dates": gaps, "unusable_windows": missing, "matched_changes": len(changes)}
-    investment.pop("equity_linkage", None)
-    investment.pop("market_checks", None)
+    summary = None
     if points and points[-1]["recent"] and (date.fromisoformat(cutoff) - date.fromisoformat(points[-1]["date"])).days <= 5:
-        investment["equity_linkage"] = _summary(changes, points, blocks, factors, latest)
-    if checks:
-        investment["market_checks"] = checks
-    return row, audit, points
+        summary = _summary(changes, points, blocks, factors, latest, symbol)
+    return {"row": row, "audit": audit, "summary": summary, "checks": checks if prices else [], "history": points}
+
+
+def _week(stamp):
+    # The existing main update runs at 21:00 Beijing time. A later successful
+    # capture in the same period also covers a missed Monday run.
+    day = (_timestamp(stamp).astimezone(BJT) - timedelta(hours=21)).date()
+    return (day - timedelta(days=day.weekday())).isoformat()
+
+
+def _digest(value):
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _saved_week(db, stamp):
+    saved = db.execute("SELECT stamp, payload, digest FROM linkage_week WHERE id=1").fetchone()
+    if not saved:
+        return None
+    previous, payload, digest = saved
+    try:
+        if _week(previous) != _week(stamp) or _timestamp(previous) > _timestamp(stamp):
+            return None
+        result = json.loads(payload)
+        for symbol, (_, _, _, table) in ASSETS.items():
+            result[symbol]["history"] = [json.loads(row[0]) for row in db.execute(
+                f"SELECT payload FROM {table} ORDER BY as_of")]
+        if _digest([previous, result]) == digest:
+            return previous, result
+    except (KeyError, TypeError, ValueError, sqlite3.OperationalError):
+        pass
+    return None
+
+
+def attach_linkage(package, snapshot, market, db_path, *, full=False):
+    """Carry both diagnostics together inside the run's frozen SQLite backup."""
+    data = package["data"]["facts"]
+    stamp = package["generated_at_bjt"]
+    with closing(sqlite3.connect(db_path)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS linkage_week "
+                   "(id INTEGER PRIMARY KEY, stamp TEXT, payload TEXT, digest TEXT)")
+        saved = None if full else _saved_week(db, stamp)
+        if saved:
+            captured, result = saved
+        else:
+            captured = stamp
+            result = {symbol: _calculate(symbol, data, snapshot, market, db, stamp[:10]) for symbol in ASSETS}
+            compact = {symbol: {k: v for k, v in item.items() if k != "history"} for symbol, item in result.items()}
+            db.execute("INSERT OR REPLACE INTO linkage_week VALUES (1, ?, ?, ?)",
+                       (stamp, json.dumps(compact, ensure_ascii=False, allow_nan=False), _digest([stamp, result])))
+    investment = data["investment"]
+    for symbol, (_, key, checks_key, _) in ASSETS.items():
+        item = result[symbol]
+        item["audit"]["captured_at_bjt"] = captured
+        investment.pop(key, None)
+        investment.pop(checks_key, None)
+        if item["summary"]:
+            investment[key] = {**item["summary"], "captured_at_bjt": captured}
+        # A later daily report must not describe the earlier weekly movement
+        # or its cross-checks as fresh changes in today's input series.
+        if captured != stamp and key in investment:
+            investment[key]["factors"] = [{k: v for k, v in factor.items() if k != "movement"}
+                                           for factor in investment[key]["factors"]]
+        if captured == stamp and item["checks"]:
+            investment[checks_key] = item["checks"]
+    return result

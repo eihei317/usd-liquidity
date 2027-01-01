@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, contextlib, datetime, gzip, hashlib, json, os, shutil, sqlite3, subprocess, sys, uuid, time
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'output'
-RESEARCH_VERSION = '3.7'
+RESEARCH_VERSION = '3.8'
 sys.path.insert(0,str(ROOT))
 
 def require_history_complete(coverage):
@@ -106,7 +106,7 @@ def market_context_for_capture(stamp, old_context, fetch):
 def prepare_research(latest, previous_package=None, fetch=False, previous_snapshot=None, *, full=False):
     from scripts.analysis import analysis_output_contract
     from scripts.cds import capture_reports, attach_cds
-    from scripts.equity_linkage import attach_linkage
+    from scripts.equity_linkage import ASSETS as LINKAGE_ASSETS, attach_linkage
     from scripts.investment_facts import MARKET_SERIES, enrich_package, option_package_comparisons
     from scripts.options_research import attach_options, capture_inputs
     from scripts.squeeze_gex import DB_NAME as GEX_DB_NAME, capture as capture_gex
@@ -148,9 +148,12 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
     option_comparisons = option_package_comparisons(investment['options'], previous_package, package['generated_at_bjt'])
     investment['comparison_facts'].extend(row for row in option_comparisons if row['status'] == 'ok')
     cds_rows, cds_details, cds_charts, cds_readings = attach_cds(package, cds, db, previous_package)
-    linkage_row, linkage_audit, linkage_history = attach_linkage(package, snapshot, context, db)
+    linkage = attach_linkage(package, snapshot, context, db, full=full)
     dashboard = read(latest/'dashboard_data.json')
-    dashboard['equity_linkage_history'] = linkage_history
+    for symbol, (_, key, _, _) in LINKAGE_ASSETS.items():
+        item = linkage[symbol]
+        dashboard[key + '_history'] = item['history']
+        dashboard[key + '_weekly'] = {'summary': item['summary'], 'checks': item['checks']}
     dashboard['option_readings'] = option_readings
     dashboard['cds_readings'] = cds_readings
     def research_charts(data):
@@ -171,8 +174,9 @@ def prepare_research(latest, previous_package=None, fetch=False, previous_snapsh
             coverage['series'].append({'kind':'market','id':sid,'source':'FRED public source history','source_status':source_status,'observations':len(rows),'first':rows[0]['date'] if rows else None,'last':rows[-1]['date'] if rows else None,'status':'history_available' if len(rows)>1 else 'missing_history'})
         coverage['series'].extend(option_rows)
         coverage['series'].extend(cds_rows)
-        coverage['series'].append(linkage_row)
-        coverage['equity_linkage'] = linkage_audit
+        for symbol, (_, key, _, _) in LINKAGE_ASSETS.items():
+            coverage['series'].append(linkage[symbol]['row'])
+            coverage[key] = linkage[symbol]['audit']
         coverage['cds_details'] = cds_details
         coverage['option_details'] = option_details
         coverage['option_source_failures'] = option_failures

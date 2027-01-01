@@ -1,0 +1,27 @@
+{
+  "run_id": "20270101_145746_d77dfe6c",
+  "phase": "result",
+  "files": {
+    "analysis.json": "679389152b5a90e1877dae937f51864ed4ee46feb6b6a24b3c9e753f1242a982",
+    "brief.md": "7d949feb4ac003ff8f0fc7c1e4a654a5249d3446babac3ac0ae784abeb09b9be",
+    "bundle.json": "09df2e6de44d6b7e16c121fbc2806b18478bbc53f9dfa44a241533973fdb24f6",
+    "cds_capture.json": "077f37590735c42e5374faaf10119a67b02eacf4d98cc6bd03278a9b5a5d9a16",
+    "charts.json": "1bbfd6df863ed41f0db9df13f568f9db87b7f44fdb227218d6855853e83e3262",
+    "dashboard.html": "9b7d0d0bced5e114b22165e5d4428d2546dc25b3a578b711e9d0b8077cbdda06",
+    "dashboard_data.json": "59dd797a72e502572df381dc346ad274877db118c27e228447ea4a66b4aee695",
+    "fetch_timings.json": "64bfe38c921b7b9eefcd279279cc94e87c0bc3ce6cc8bb299d70c04282a7d953",
+    "history.sqlite.gz": "57f02a472dce430dc628af97590d9de988ccc3af0419074f4ed6bc7b26d017cd",
+    "history_coverage.json": "744445d56cc589158cb6aba8bae2a257aa454bb38985332ba05186c0ec83df04",
+    "investment_market_context.json": "d1d1494b202ba88a15eb831cc9e2bcab37d47730195b9e22007e3b3573f2877c",
+    "jpy_carry_analysis.json": "71b1cf1a9d0a0a47e1d4129c91b466c076f9f29fb6d59bda1e7da5bf89a1e11a",
+    "jpy_carry_history.json": "54ff0c9524f83e04100213cae1a926208a4c77f73fc19cd0c664ddbb7aa77a8e",
+    "jpy_carry_model_input.json": "19739ceed86680da32fdb2480cb9d56ae96f4b315b8bbcc9f6415ef485d2d9c6",
+    "manifest.json": "c6e0cc75ed43c6e23d896f216ad6f6f0f7e49909288b23313dd3e71bcd5d91e5",
+    "model_input.json": "7dd044a66497f02467205ab975ec6ded9c3ecf70e6dbfefb4d1442b4687daf90",
+    "options_capture.json": "a46950a4539396750ae9d19b2f7eb208673b3d269b51a5fb63f53c7ae8726903",
+    "research_record.json": "b7ed7c83674f714b0b97ea6d3ac48493ab103458e9f7d0d4ab61443da0d30d19",
+    "research_review.json": "2130427a63d55a959e1421e8031e5438dbc3eea753e69f18486b154e309a14a4",
+    "snapshot.json": "97c120de29e9b3420fb8aeb76c31c1751c3a65feec29d6e8a0801ca5ace376ab"
+  },
+  "history_database_sha256": "af511e75f6758c7395206add95babab5a55ecf63f35552cd17015842bfa950aa"
+}

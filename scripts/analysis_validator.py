@@ -1126,7 +1126,7 @@ def _option_texts(value, path="$", refs=None, scenario=False):
 def _validate_option_claims(candidate, package, facts, errors):
     # Old packages retain the contract used to generate them. In the current
     # contract even a complete unsigned chain contains no signed dealer inventory.
-    if package.get("research_version") not in {"3.2", "3.3", "3.4", "3.5", "3.6", "3.7"} and not any(fid.startswith("option:") for fid in facts):
+    if package.get("research_version") not in {"3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"} and not any(fid.startswith("option:") for fid in facts):
         return
     for path, text, refs, scenario in _option_texts(candidate):
         for sentence in re.split(r"[。；;！!\n]|(?:但是|但(?!凡)|然而|不过|其实|实际上|\bbut\b)", text, flags=re.I):
@@ -1237,7 +1237,7 @@ def validate_analysis(candidate: Any, model_input: Any) -> List[str]:
     _validate_required_modules(candidate, model_input, errors)
     _validate_uncited_predictions(candidate, errors)
     _validate_option_claims(candidate, model_input, facts, errors)
-    if model_input.get("research_version") in {"3.5", "3.6", "3.7"}:
+    if model_input.get("research_version") in {"3.5", "3.6", "3.7", "3.8"}:
         _validate_cds_claims(candidate, facts, errors)
     unfresh = _unfresh_fact_ids(facts)
     _validate_dominant_factor(candidate, model_input, facts, unfresh, errors)

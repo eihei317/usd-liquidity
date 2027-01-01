@@ -34,12 +34,27 @@ INVESTMENT_SCHEMA = obj({
 })
 # Earlier published assessments predate explicit citations for their change summary.
 INVESTMENT_SCHEMA["properties"]["change_fact_ids"] = {"type": "array", "items": TEXT, "maxItems": 4, "uniqueItems": True}
-INVESTMENT_SCHEMA["properties"]["market_focus"] = obj({
+FOCUS_SCHEMA = obj({
     "label": TEXT,
     "scope": {"type": "string", "enum": ["单一变量", "一组因素", "暂无明确主因"]},
     "reason": TEXT, "recheck": TEXT,
     "fact_ids": {**REFS, "minItems": 0, "maxItems": 5},
 })
+INVESTMENT_SCHEMA["properties"]["market_focus"] = FOCUS_SCHEMA
+INVESTMENT_SCHEMA["properties"]["btc_focus"] = FOCUS_SCHEMA
+
+
+def focus_assets(package):
+    version = package.get("research_version")
+    if version not in {"3.7", "3.8"}:
+        return {}
+    result = {"market_focus": ("SP500", "标普500")}
+    prices = package.get("data", {}).get("facts", {}).get("investment", {}).get("market_facts", [])
+    if version == "3.8" and any(row.get("fact_id") == "market:CBBTCUSD:level" and row.get("status") == "ok"
+                                and row.get("source_status", "ok") == "ok" and row.get("value") is not None
+                                for row in prices):
+        result["btc_focus"] = ("CBBTCUSD", "BTC")
+    return result
 
 # Financing conditions and discount rates are drivers. Asset prices, VIX and
 # credit spreads are confirmation and never create independent upstream votes.
@@ -85,11 +100,11 @@ def validate_investment(candidate, package, facts, unfresh=None):
     unfresh = set() if unfresh is None else unfresh
     value = candidate.get("investment_assessment")
     if not isinstance(value, dict):
-        if package.get("research_version") in {"3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7"} or "investment_assessment" in package.get("output_contract", {}).get("required_top_level_fields", []):
+        if package.get("research_version") in {"3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"} or "investment_assessment" in package.get("output_contract", {}).get("required_top_level_fields", []):
             errors.append("$.investment_assessment: 本版必须包含投资研究")
         return errors
 
-    if package.get("prompt_version") in {"3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7"}:
+    if package.get("prompt_version") in {"3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8"}:
         headline = candidate.get("stance", {}).get("one_liner", "") if isinstance(candidate.get("stance"), dict) else ""
         change = value.get("change_summary")
         for path, text, limit in (("stance.one_liner", headline, 110), ("investment_assessment.change_summary", change, 160)):
@@ -116,20 +131,23 @@ def validate_investment(candidate, package, facts, unfresh=None):
                 errors.append(path + ": 未找到事实 " + fid)
         return [fid for fid in refs if isinstance(fid, str) and fid in facts]
 
-    if package.get("research_version") == "3.7":
+    targets = focus_assets(package)
+    if "btc_focus" in value and "btc_focus" not in targets:
+        errors.append("btc_focus: 缺少本期有效BTC价格，请省略此项。")
+    for field, (symbol, label) in targets.items():
         from scripts.investment_facts import _freshness
         cutoff = str(package.get("generated_at_bjt", ""))[:10]
-        focus = value.get("market_focus")
+        focus = value.get(field)
         if not isinstance(focus, dict):
-            errors.append("investment_assessment.market_focus: 需单独评估当前美股最敏感的因素。")
+            errors.append(f"investment_assessment.{field}: 需单独评估当前{label}最敏感的因素。")
         else:
-            refs = check_refs(focus, "investment_assessment.market_focus")
+            refs = check_refs(focus, "investment_assessment." + field)
             def usable_focus(fid):
                 row = facts[fid]
                 if fid in unfresh or fid.startswith(("quality:", "coverage:", "event:", "calendar:")):
                     return False
-                if fid == "diagnostic:SP500:linkage":
-                    return bool(row.get("recent")) and row.get("status") == "ok"
+                if fid.startswith("diagnostic:"):
+                    return fid == f"diagnostic:{symbol}:linkage" and bool(row.get("recent")) and row.get("status") == "ok"
                 if not row.get("as_of") or row.get("value") is None:
                     return False
                 if fid.startswith("comparison:"):
@@ -138,14 +156,14 @@ def validate_investment(candidate, package, facts, unfresh=None):
                 return _freshness({"status": "ok", **row}, cutoff)[0] == "ok"
 
             if any(not usable_focus(fid) for fid in refs):
-                errors.append("market_focus: 只能引用本期有效观测，缺失和滞后项不得用于归因。")
+                errors.append(f"{field}: 只能引用本期有效观测和{label}自己的周度联动资料，缺失和滞后项不得用于归因。")
             if focus.get("scope") != "暂无明确主因":
                 real_inputs = [fid for fid in refs if fid.startswith(("metric:", "derived:", "trend:", "option:", "cds:", "jpy:", "comparison:"))
                                and usable_focus(fid)]
-                if not real_inputs or not any(fid.startswith("market:SP500:") for fid in refs):
-                    errors.append("market_focus: 需同时引用候选变量本身和标普500的有效价格或收益事实。")
+                if not real_inputs or not any(fid.startswith(f"market:{symbol}:") for fid in refs):
+                    errors.append(f"{field}: 需同时引用候选变量本身和{label}的有效价格或收益事实。")
             if focus.get("reason") == focus.get("recheck"):
-                errors.append("market_focus: 请分开写支持依据与会推翻解释的观察条件。")
+                errors.append(f"{field}: 请分开写支持依据与会推翻解释的观察条件。")
 
     for key in ("equities", "bitcoin"):
         item = value.get(key, {})

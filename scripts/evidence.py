@@ -182,13 +182,15 @@ def _option_evidence(fact, fid):
 def _describe_fact(fact):
     fid = str(fact.get("fact_id", ""))
     mid = str(fact.get("id") or fid.rsplit(":", 1)[-1])
-    if fid == "diagnostic:SP500:linkage":
+    if fid in {"diagnostic:SP500:linkage", "diagnostic:CBBTCUSD:linkage"}:
+        asset = "BTC" if fid == "diagnostic:CBBTCUSD:linkage" else "标普500"
         recent, longer = fact["recent"], fact.get("longer")
-        text = f"截至{fact['as_of']}，最近60个有效日变化的整体调整R²为{recent['adjusted_r2_pct']:.2f}%。"
+        text = f"{asset}周度联动截至{fact['as_of']}，最近60个有效区间的整体调整R²为{recent['adjusted_r2_pct']:.2f}%。"
         if longer:
             text += f"最近120个为{longer['adjusted_r2_pct']:.2f}%。"
-        if fact["as_of"] != fact["latest_sp500"]:
-            text += f"标普500收盘已到{fact['latest_sp500']}，之后的变化尚未纳入联动比较。"
+        latest = fact.get("latest_price", fact.get("latest_sp500"))
+        if latest and fact["as_of"] < latest:
+            text += f"周度样本中{asset}价格已到{latest}，超出共同区间的行情尚未纳入。"
         return text
     if fid in _OPTION_NAMES:
         return _option_evidence(fact, fid)

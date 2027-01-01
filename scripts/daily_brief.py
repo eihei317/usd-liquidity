@@ -148,9 +148,11 @@ def build_daily_brief(analysis, investment, *, records=None, reanalyzed=False):
     follow_up = _follow_up(records, catalog, usable, capture)
     if follow_up:
         evidence = [item for item in evidence if item["fact_id"] != "comparison:" + catalog[follow_up["fact_id"]]["id"]]
-    focus = research.get("market_focus")
-    if focus:
-        focus = {**focus, "evidence": _supporting_evidence(focus["fact_ids"], catalog, set())}
+    highlights = {}
+    for key in ("market_focus", "btc_focus"):
+        focus = research.get(key)
+        if focus:
+            highlights[key] = {**focus, "evidence": _supporting_evidence(focus["fact_ids"], catalog, set())}
     return {
         "date": generated,
         "stance": stance.get("label", ""), "confidence": stance.get("confidence", ""),
@@ -159,7 +161,7 @@ def build_daily_brief(analysis, investment, *, records=None, reanalyzed=False):
         "follow_up": follow_up, "reanalyzed": reanalyzed,
         "cross_checks": checks, "watch_evidence": watch_evidence,
         "dominant_factor": lead,
-        "market_focus": focus,
+        **highlights,
         "comparison": comparison, "evidence": evidence, "assets": assets,
         "watch": next(iter(research.get("next_checks") or []), ""),
         "alerts": [row["text"] + (" 触发条件：" + row["condition"] if row.get("condition") else "")
@@ -180,9 +182,10 @@ def brief_markdown(brief):
     lines += ["", brief["headline"]]
     if brief.get("explanation") and brief["explanation"] != brief["headline"]:
         lines += ["", brief["explanation"]]
-    focus = brief.get("market_focus")
-    if focus:
-        lines += ["", "## 美股近期关注 · " + focus["label"], "", focus["reason"], "", "如何核验 · " + focus["recheck"]]
+    for field, asset in (("market_focus", "美股"), ("btc_focus", "BTC")):
+        focus = brief.get(field)
+        if focus:
+            lines += ["", f"## {asset}近期关注 · " + focus["label"], "", focus["reason"], "", "如何核验 · " + focus["recheck"]]
     if brief["alerts"]:
         lines += ["", "## 当前风险", "", *("- " + alert for alert in brief["alerts"])]
     lines += ["", "## 比上次有什么变化", "", brief["comparison"]]
@@ -191,7 +194,8 @@ def brief_markdown(brief):
     if brief["watch"]:
         lines += ["", "## 接下来观察", "", brief["watch"]]
     for title, rows in (("主因依据", (lead or {}).get("evidence")), ("交叉核对", brief.get("cross_checks")),
-                        ("美股关注依据", (focus or {}).get("evidence")),
+                        ("美股关注依据", (brief.get("market_focus") or {}).get("evidence")),
+                        ("BTC 关注依据", (brief.get("btc_focus") or {}).get("evidence")),
                         ("较上期的读数", brief["evidence"]), ("下次核对的起点", brief.get("watch_evidence"))):
         if rows:
             lines += ["", f"<details><summary>{title}</summary>", ""]

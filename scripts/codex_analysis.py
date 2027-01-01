@@ -15,6 +15,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.analysis_validator import ANALYSIS_JSON_SCHEMA, publish_analysis_candidate, validate_analysis, materialize_evidence
+from scripts.investment_contract import focus_assets
 
 MODEL = "gpt-6.1-sol"
 BJT = timezone(timedelta(hours=8))
@@ -57,10 +58,10 @@ def analyze(input_path, output_path):
     directory.mkdir(parents=True)
     (directory / "model_input.json").write_bytes(raw)
     schema = strict_schema(copy.deepcopy(ANALYSIS_JSON_SCHEMA))
-    if model_input.get("research_version") != "3.7":
-        research_schema = schema["properties"]["investment_assessment"]
-        research_schema["properties"].pop("market_focus")
-        research_schema["required"].remove("market_focus")
+    research_schema = schema["properties"]["investment_assessment"]
+    for field in {"market_focus", "btc_focus"} - focus_assets(model_input).keys():
+        research_schema["properties"].pop(field)
+        research_schema["required"].remove(field)
     stance_schema = schema["properties"]["stance"]
     for rule, fields in (("dominant_factor_rule", ("dominant_factor",)),
                          ("conclusion_rule", ("cross_check_ids", "watch_fact_ids"))):

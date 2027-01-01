@@ -87,11 +87,11 @@ function renderDailyBrief(analysis) {
   }
   for (const alert of brief.alerts || []) root.appendChild(el("p", "brief-alert", "优先关注 · " + alert));
   appendBriefEvidence(root, "主因与交叉核对", [...(driver?.evidence || []), ...(brief.cross_checks || [])]);
-  const focus = brief.market_focus;
-  if (focus) {
-    root.append(el("h3", "", "美股近期关注 · " + focus.label), el("p", "", focus.reason));
+  for (const [asset, focus] of [["美股", brief.market_focus], ["BTC", brief.btc_focus]]) {
+    if (!focus) continue;
+    root.append(el("h3", "", asset + "近期关注 · " + focus.label), el("p", "", focus.reason));
     root.appendChild(el("p", "brief-reference", "如何核验 · " + focus.recheck));
-    appendBriefEvidence(root, "查看美股依据", focus.evidence);
+    appendBriefEvidence(root, "查看" + asset + "依据", focus.evidence);
   }
   if (brief.comparison) {
     root.append(el("h3", "", "与上期相比"), el("p", "", brief.comparison));
@@ -315,17 +315,29 @@ function investmentTable(headers, rows, caption) {
   return wrapper;
 }
 
-function renderEquityLinkage(dashboard) {
-  const fold = document.getElementById("linkage-section");
-  const panel = document.getElementById("equity-linkage");
-  const history = dashboard.equity_linkage_history || [];
+function renderLinkage(dashboard, asset) {
+  const btc = asset === "BTC";
+  const key = btc ? "btc_linkage" : "equity_linkage";
+  const fold = document.getElementById(btc ? "btc-linkage-section" : "linkage-section");
+  const panel = document.getElementById(btc ? "btc-linkage" : "equity-linkage");
+  const history = dashboard[key + "_history"] || [];
   const facts = window.INVESTMENT_FACTS || {};
-  const audit = dashboard.history_coverage?.equity_linkage;
-  const latest = facts.equity_linkage;
-  const checks = facts.market_checks || [];
+  const audit = dashboard.history_coverage?.[key];
+  const weekly = dashboard[key + "_weekly"];
+  const latest = weekly?.summary || facts[key];
+  const checks = weekly?.checks || (btc ? facts.btc_checks : facts.market_checks) || [];
   if (!fold || !panel) return;
   fold.hidden = !history.length && !checks.length;
   panel.replaceChildren();
+  if (audit?.captured_at_bjt) {
+    const last = history.at(-1)?.date;
+    const date = audit.captured_at_bjt.slice(0, 16).replace("T", " ");
+    const end = last ? " · 共同区间截至 " + last : "";
+    panel.appendChild(el("p", "options-meta", "周度采集 " + date + "（北京时间）" + end));
+  }
+  if (btc) {
+    panel.appendChild(el("p", "options-meta", "BTC 每天交易。联动比较取相邻美股交易日的 BTC 价格，周五到周一按整段涨跌计算。两地收盘时刻有差异。"));
+  }
   const signed = value => Number.isFinite(value) ? researchNumber(value, "", true) : "—";
   if (history.length && audit) {
     const picker = el("select");
@@ -350,7 +362,7 @@ function renderEquityLinkage(dashboard) {
         return;
       }
       const title = point.leader ? "两段窗口中，" + point.leader + "这组的联动最强。" : "短、长窗口没有给出一致的首位因素。";
-      const fit = "最近60个有效日变化的整体调整 R² 为 " + researchNumber(recent.adjusted_r2_pct, "%") +
+      const fit = "最近60个有效区间的整体调整 R² 为 " + researchNumber(recent.adjusted_r2_pct, "%") +
         (longer ? "，最近120个为 " + researchNumber(longer.adjusted_r2_pct, "%") : "") + "。";
       view.append(el("h3", "", title), el("p", "", fit));
       const rows = Object.entries(audit.blocks).map(([name, members]) => [
@@ -358,16 +370,18 @@ function renderEquityLinkage(dashboard) {
         Object.values(members).join("、")
       ]);
       view.appendChild(investmentTable(["因素组", "最近60期", "最近120期", "此前60期", "参与比较的变量"], rows,
-        "剔除一整组后，标普日收益的调整 R² 下降多少（百分点）"));
+        "剔除一整组后，" + asset + " 区间收益的调整 R² 下降多少（百分点）"));
       view.appendChild(el("p", "options-meta", "最近60期从 " + recent.start + " 至 " + recent.end +
         "。数值越大，这组提供的额外信息越多。负值表示删去它后拟合反而改善。各项不能相加，也不代表造成了多少涨跌。"));
     };
     picker.addEventListener("change", update);
     panel.append(label, view);
     update();
-    if (audit.latest_sp500 && history.at(-1).date < audit.latest_sp500) {
-      panel.appendChild(el("p", "options-meta", "标普收盘已到 " + audit.latest_sp500 +
-        "，各组共同数据只到 " + history.at(-1).date + "。后面的行情尚未纳入。"));
+    const currentPrice = facts.market_facts?.find(row => row.fact_id === (btc ? "market:CBBTCUSD:level" : "market:SP500:level") && row.status === "ok");
+    const priceDate = currentPrice?.as_of || audit.latest_price || audit.latest_sp500;
+    if (priceDate && history.at(-1).date < priceDate) {
+      panel.appendChild(el("p", "options-meta", asset + " 价格已到 " + priceDate +
+        "。周度联动只算到 " + history.at(-1).date + "，之后的行情尚未纳入。"));
     }
     panel.appendChild(el("p", "options-meta", "按本次可用历史和变量回算，使用同一对交易日的变化。数据会迟报或修订，联动无法确认因果。"));
   }
@@ -398,7 +412,7 @@ function renderEquityLinkage(dashboard) {
         : row.unit === "net/OI" ? researchNumber(row.change * 100, "个百分点", true)
         : researchNumber(row.change, row.unit, true), optionNumber(row.smaller_pct) + "%",
         row.paired ? signed(row.paired.r) + "（" + row.paired.end + "）" : "—"]),
-      "绝对变化与此前" + series[0].count + "期比较。补充指标另列与标普同期收益的简单相关，按各自日期取样，不能与分组解释力混排。");
+      "绝对变化与此前" + series[0].count + "期比较。补充指标另列与" + asset + "同期收益的简单相关，按各自日期取样，不能与分组解释力混排。");
   }
   if (audit) {
     const details = el("details", "investment-refs");
@@ -1399,7 +1413,8 @@ async function init() {
     const optionReadings = dashboard.option_readings ?? window.INVESTMENT_FACTS?.options;
     renderOptions(optionReadings);
     renderCDS(dashboard.cds_readings, dashboard.history_coverage?.cds_details);
-    renderEquityLinkage(dashboard);
+    renderLinkage(dashboard, "标普500");
+    renderLinkage(dashboard, "BTC");
     renderInvestmentAssessment(analysis);
     renderInvestmentFacts();
     renderResearchReview();

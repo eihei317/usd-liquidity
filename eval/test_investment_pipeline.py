@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'eval'))
 from scripts import pipeline
+from scripts.investment_contract import focus_assets
 from scripts.analysis_validator import _collect_facts, materialize_evidence, validate_analysis
 from test_investment_contract import sample_assessment
 
@@ -50,6 +51,8 @@ class Publication(unittest.TestCase):
         research = sample_assessment()
         research['market_focus'] = {'scope': '暂无明确主因', 'label': '证据不够', 'reason': '没有可比观测。',
                                     'recheck': '等待下一期收盘。', 'fact_ids': []}
+        if 'btc_focus' in focus_assets(package):
+            research['btc_focus'] = dict(research['market_focus'])
         research['expectations']['fact_ids'] = ['coverage:direct_expectations']
         facts, _ = _collect_facts(package)
         research['change_fact_ids'] = [fid for fid, fact in facts.items()
@@ -107,7 +110,7 @@ class Publication(unittest.TestCase):
         manifest = pipeline.read(directory / 'manifest.json')
         self.assertEqual(bundle['analysis']['investment_assessment'], record['assessment'])
         self.assertEqual(pointer['published_at_bjt'], record['published_at_bjt'])
-        self.assertEqual('3.7', manifest['method_version'])
+        self.assertEqual('3.8', manifest['method_version'])
         self.assertEqual('collecting', bundle['research_review']['status'])
         self.assertIn('metric:SOFR', bundle['investment_facts']['catalog'])
         self.assertEqual(6, len(bundle['research_review']['records']))
