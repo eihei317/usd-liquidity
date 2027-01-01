@@ -182,6 +182,14 @@ def _option_evidence(fact, fid):
 def _describe_fact(fact):
     fid = str(fact.get("fact_id", ""))
     mid = str(fact.get("id") or fid.rsplit(":", 1)[-1])
+    if fid == "diagnostic:SP500:linkage":
+        recent, longer = fact["recent"], fact.get("longer")
+        text = f"截至{fact['as_of']}，最近60个有效日变化的整体调整R²为{recent['adjusted_r2_pct']:.2f}%。"
+        if longer:
+            text += f"最近120个为{longer['adjusted_r2_pct']:.2f}%。"
+        if fact["as_of"] != fact["latest_sp500"]:
+            text += f"标普500收盘已到{fact['latest_sp500']}，之后的变化尚未纳入联动比较。"
+        return text
     if fid in _OPTION_NAMES:
         return _option_evidence(fact, fid)
     if fid.startswith("cds:"):

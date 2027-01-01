@@ -74,7 +74,7 @@ function renderDailyBrief(analysis) {
   const driver = brief.dominant_factor;
   if (driver?.label) {
     const label = driver.kind === "暂无明确主因" ? driver.kind : driver.label + " · " + driver.kind;
-    heading.appendChild(el("span", "brief-driver", label));
+    heading.appendChild(el("span", "brief-driver", "美元资金面 · " + label));
   }
   root.appendChild(heading);
   if (brief.reanalyzed) {
@@ -87,6 +87,12 @@ function renderDailyBrief(analysis) {
   }
   for (const alert of brief.alerts || []) root.appendChild(el("p", "brief-alert", "优先关注 · " + alert));
   appendBriefEvidence(root, "主因与交叉核对", [...(driver?.evidence || []), ...(brief.cross_checks || [])]);
+  const focus = brief.market_focus;
+  if (focus) {
+    root.append(el("h3", "", "美股近期关注 · " + focus.label), el("p", "", focus.reason));
+    root.appendChild(el("p", "brief-reference", "如何核验 · " + focus.recheck));
+    appendBriefEvidence(root, "查看美股依据", focus.evidence);
+  }
   if (brief.comparison) {
     root.append(el("h3", "", "与上期相比"), el("p", "", brief.comparison));
     if (brief.follow_up?.text) {
@@ -307,6 +313,103 @@ function investmentTable(headers, rows, caption) {
   table.appendChild(body);
   wrapper.appendChild(table);
   return wrapper;
+}
+
+function renderEquityLinkage(dashboard) {
+  const fold = document.getElementById("linkage-section");
+  const panel = document.getElementById("equity-linkage");
+  const history = dashboard.equity_linkage_history || [];
+  const facts = window.INVESTMENT_FACTS || {};
+  const audit = dashboard.history_coverage?.equity_linkage;
+  const latest = facts.equity_linkage;
+  const checks = facts.market_checks || [];
+  if (!fold || !panel) return;
+  fold.hidden = !history.length && !checks.length;
+  panel.replaceChildren();
+  const signed = value => Number.isFinite(value) ? researchNumber(value, "", true) : "—";
+  if (history.length && audit) {
+    const picker = el("select");
+    history.forEach((point, index) => {
+      const option = el("option", "", point.date);
+      option.value = String(index);
+      picker.appendChild(option);
+    });
+    picker.value = String(history.length - 1);
+    const label = el("label", "linkage-date", "回看截至");
+    label.appendChild(picker);
+    const view = el("div");
+    const update = () => {
+      const index = Number(picker.value);
+      const point = history[index];
+      const recent = point.recent;
+      const longer = point.longer;
+      const previous = history[index - 60]?.recent;
+      view.replaceChildren();
+      if (!recent) {
+        view.appendChild(el("p", "", "此窗口缺少足够的可区分变化。"));
+        return;
+      }
+      const title = point.leader ? "两段窗口中，" + point.leader + "这组的联动最强。" : "短、长窗口没有给出一致的首位因素。";
+      const fit = "最近60个有效日变化的整体调整 R² 为 " + researchNumber(recent.adjusted_r2_pct, "%") +
+        (longer ? "，最近120个为 " + researchNumber(longer.adjusted_r2_pct, "%") : "") + "。";
+      view.append(el("h3", "", title), el("p", "", fit));
+      const rows = Object.entries(audit.blocks).map(([name, members]) => [
+        name, signed(recent.loss_pp[name]), signed(longer?.loss_pp[name]), signed(previous?.loss_pp[name]),
+        Object.values(members).join("、")
+      ]);
+      view.appendChild(investmentTable(["因素组", "最近60期", "最近120期", "此前60期", "参与比较的变量"], rows,
+        "剔除一整组后，标普日收益的调整 R² 下降多少（百分点）"));
+      view.appendChild(el("p", "options-meta", "最近60期从 " + recent.start + " 至 " + recent.end +
+        "。数值越大，这组提供的额外信息越多。负值表示删去它后拟合反而改善。各项不能相加，也不代表造成了多少涨跌。"));
+    };
+    picker.addEventListener("change", update);
+    panel.append(label, view);
+    update();
+    if (audit.latest_sp500 && history.at(-1).date < audit.latest_sp500) {
+      panel.appendChild(el("p", "options-meta", "标普收盘已到 " + audit.latest_sp500 +
+        "，各组共同数据只到 " + history.at(-1).date + "。后面的行情尚未纳入。"));
+    }
+    panel.appendChild(el("p", "options-meta", "按本次可用历史和变量回算，使用同一对交易日的变化。数据会迟报或修订，联动无法确认因果。"));
+  }
+  function detail(title, headers, rows, caption) {
+    const more = el("details", "investment-refs");
+    more.append(el("summary", "", title), investmentTable(headers, rows, caption));
+    panel.appendChild(more);
+  }
+  function effect(stat) {
+    if (!stat) return "—";
+    if (stat.overlap) return "与其他变量高度重叠";
+    if (stat.loss_pp <= 0) return signed(stat.loss_pp);
+    return signed(stat.loss_pp) + (stat.positive ? " · 同向" : " · 反向");
+  }
+  if (latest) {
+    detail("单个变量能解释多少 · 截至 " + latest.as_of, ["因素组", "变量", "最近60期", "最近120期"],
+      latest.factors.map(row => [row.group, row.name, effect(row.recent), effect(row.longer)]),
+      "单项剔除后的调整 R² 降幅（百分点）。方向取控制其他变量后的关系。其余变量解释该项超过九成时标注重叠。");
+  }
+  const movements = [...(latest?.factors || []).filter(row => row.movement).map(row => ({
+    ...row.movement, name: row.name, unit: row.unit
+  })), ...checks].sort((a, b) => b.smaller_pct - a.smaller_pct);
+  for (const cadence of ["日频", "周频"]) {
+    const series = movements.filter(m => m.frequency === cadence);
+    if (!series.length) continue;
+    detail(cadence + "变化与市场印证", ["指标", "观测日", "本期变化", "历史幅度较小的占比", "简单相关（截至日期）"],
+      series.map(row => [row.name, row.end, row.unit === "%" ? researchNumber(row.change * 100, "bp", true)
+        : row.unit === "net/OI" ? researchNumber(row.change * 100, "个百分点", true)
+        : researchNumber(row.change, row.unit, true), optionNumber(row.smaller_pct) + "%",
+        row.paired ? signed(row.paired.r) + "（" + row.paired.end + "）" : "—"]),
+      "绝对变化与此前" + series[0].count + "期比较。补充指标另列与标普同期收益的简单相关，按各自日期取样，不能与分组解释力混排。");
+  }
+  if (audit) {
+    const details = el("details", "investment-refs");
+    details.appendChild(el("summary", "", "日期匹配与缺口"));
+    details.appendChild(el("p", "options-meta", "有效区间 " + audit.matched_changes + " 个。来源滞后或历史无法核对的指标有 " +
+      (audit.unavailable.join("、") || "零项") + "。"));
+    for (const [title, dates] of [["缺少同期数据，跳过的区间结束日", audit.skipped_dates], ["无法拟合的日期", audit.unusable_windows]]) {
+      if (dates.length) details.appendChild(el("p", "options-meta", title + "（" + dates.length + "） " + dates.join("、")));
+    }
+    panel.appendChild(details);
+  }
 }
 
 function renderInvestmentFacts(facts = window.INVESTMENT_FACTS || {}) {
@@ -1296,6 +1399,7 @@ async function init() {
     const optionReadings = dashboard.option_readings ?? window.INVESTMENT_FACTS?.options;
     renderOptions(optionReadings);
     renderCDS(dashboard.cds_readings, dashboard.history_coverage?.cds_details);
+    renderEquityLinkage(dashboard);
     renderInvestmentAssessment(analysis);
     renderInvestmentFacts();
     renderResearchReview();

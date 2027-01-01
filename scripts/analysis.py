@@ -635,6 +635,7 @@ def analysis_output_contract() -> Dict[str, Any]:
         "fact_scope_rule": "只用 data.facts 内的原始、派生、事件、日元、质量及已提供的投资研究事实。只引用程序给出的值和窗口，不用旧报告、规则分数或图形推算。",
         "canonical_metrics_rule": "每个metric ID只能引用唯一canonical row；source_selection记录选中来源、优先级、原因和备选来源。",
         "four_axis_rule": "先独立评估四轴：funding_price资金价格、liquidity_buffer数量与缓冲、treasury_pricing美债供给与资产定价、cross_market_transmission跨市场传导与杠杆；再综合形成stance，不得用单一总分替代。",
+        "market_focus_rule": "investment_assessment.market_focus 独立说明美股近期最敏感的变量或机制。候选不限于回归中的变量，必须核对当期变化、日期和市场印证。依据不足时 scope 填暂无明确主因。若给出主因，fact_ids 必须包含有效的候选读数和 market:SP500:level 或对应收益窗口，最多五项。历史统计只支持联动描述。",
         "dominant_factor_rule": "在 stance.dominant_factor 里只选一个主因。axis 填 funding_price、liquidity_buffer、treasury_pricing 或 undetermined。kind 填边际变化、持续因素、读数修订或暂无明确主因。label 用24字以内写具体因素。fact_ids 引用一至三个有效读数，至少一个直接支持所选资金渠道；边际变化和读数修订各需相应的非零 comparison。无法排出明确主因时填 undetermined、暂无明确主因和空 fact_ids。",
         "horizon_rule": "另按immediate即时1—3个交易日、tactical战术1—4周、structural结构1—3个月输出horizon_assessment。frequency是发布频率，horizon是机制作用期限，transmission_lag是下游传导滞后，三者不得混用。单日变化不得机械外推为战术趋势；同一底层指标只有机制已拆分时才可跨期限使用，例如RRP_FLOW用于即时、RRP_BUFFER用于结构。每个期限必须引用存在的fact_ids。",
         "p0_confirmation_rule": "P0 market仅用于已实现压力，至少两个独立且新鲜的fact_id交叉确认；融资压力P0必须含一个核心资金价格事实和一个同层或下游确认。低RRP、未来gross拍卖或单一情景不得单独列P0。",

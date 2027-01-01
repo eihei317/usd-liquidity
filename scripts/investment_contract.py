@@ -34,6 +34,12 @@ INVESTMENT_SCHEMA = obj({
 })
 # Earlier published assessments predate explicit citations for their change summary.
 INVESTMENT_SCHEMA["properties"]["change_fact_ids"] = {"type": "array", "items": TEXT, "maxItems": 4, "uniqueItems": True}
+INVESTMENT_SCHEMA["properties"]["market_focus"] = obj({
+    "label": TEXT,
+    "scope": {"type": "string", "enum": ["单一变量", "一组因素", "暂无明确主因"]},
+    "reason": TEXT, "recheck": TEXT,
+    "fact_ids": {**REFS, "minItems": 0, "maxItems": 5},
+})
 
 # Financing conditions and discount rates are drivers. Asset prices, VIX and
 # credit spreads are confirmation and never create independent upstream votes.
@@ -79,11 +85,11 @@ def validate_investment(candidate, package, facts, unfresh=None):
     unfresh = set() if unfresh is None else unfresh
     value = candidate.get("investment_assessment")
     if not isinstance(value, dict):
-        if package.get("research_version") in {"3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6"} or "investment_assessment" in package.get("output_contract", {}).get("required_top_level_fields", []):
+        if package.get("research_version") in {"3.0", "3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7"} or "investment_assessment" in package.get("output_contract", {}).get("required_top_level_fields", []):
             errors.append("$.investment_assessment: 本版必须包含投资研究")
         return errors
 
-    if package.get("prompt_version") in {"3.1", "3.2", "3.3", "3.4", "3.5", "3.6"}:
+    if package.get("prompt_version") in {"3.1", "3.2", "3.3", "3.4", "3.5", "3.6", "3.7"}:
         headline = candidate.get("stance", {}).get("one_liner", "") if isinstance(candidate.get("stance"), dict) else ""
         change = value.get("change_summary")
         for path, text, limit in (("stance.one_liner", headline, 110), ("investment_assessment.change_summary", change, 160)):
@@ -109,6 +115,37 @@ def validate_investment(candidate, package, facts, unfresh=None):
             if isinstance(fid, str) and fid not in facts:
                 errors.append(path + ": 未找到事实 " + fid)
         return [fid for fid in refs if isinstance(fid, str) and fid in facts]
+
+    if package.get("research_version") == "3.7":
+        from scripts.investment_facts import _freshness
+        cutoff = str(package.get("generated_at_bjt", ""))[:10]
+        focus = value.get("market_focus")
+        if not isinstance(focus, dict):
+            errors.append("investment_assessment.market_focus: 需单独评估当前美股最敏感的因素。")
+        else:
+            refs = check_refs(focus, "investment_assessment.market_focus")
+            def usable_focus(fid):
+                row = facts[fid]
+                if fid in unfresh or fid.startswith(("quality:", "coverage:", "event:", "calendar:")):
+                    return False
+                if fid == "diagnostic:SP500:linkage":
+                    return bool(row.get("recent")) and row.get("status") == "ok"
+                if not row.get("as_of") or row.get("value") is None:
+                    return False
+                if fid.startswith("comparison:"):
+                    return row.get("status") == "ok" and any(
+                        parent in facts and not parent.startswith("market:") for parent in row.get("base_fact_ids", []))
+                return _freshness({"status": "ok", **row}, cutoff)[0] == "ok"
+
+            if any(not usable_focus(fid) for fid in refs):
+                errors.append("market_focus: 只能引用本期有效观测，缺失和滞后项不得用于归因。")
+            if focus.get("scope") != "暂无明确主因":
+                real_inputs = [fid for fid in refs if fid.startswith(("metric:", "derived:", "trend:", "option:", "cds:", "jpy:", "comparison:"))
+                               and usable_focus(fid)]
+                if not real_inputs or not any(fid.startswith("market:SP500:") for fid in refs):
+                    errors.append("market_focus: 需同时引用候选变量本身和标普500的有效价格或收益事实。")
+            if focus.get("reason") == focus.get("recheck"):
+                errors.append("market_focus: 请分开写支持依据与会推翻解释的观察条件。")
 
     for key in ("equities", "bitcoin"):
         item = value.get(key, {})

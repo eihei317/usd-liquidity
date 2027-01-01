@@ -57,6 +57,10 @@ def analyze(input_path, output_path):
     directory.mkdir(parents=True)
     (directory / "model_input.json").write_bytes(raw)
     schema = strict_schema(copy.deepcopy(ANALYSIS_JSON_SCHEMA))
+    if model_input.get("research_version") != "3.7":
+        research_schema = schema["properties"]["investment_assessment"]
+        research_schema["properties"].pop("market_focus")
+        research_schema["required"].remove("market_focus")
     stance_schema = schema["properties"]["stance"]
     for rule, fields in (("dominant_factor_rule", ("dominant_factor",)),
                          ("conclusion_rule", ("cross_check_ids", "watch_fact_ids"))):

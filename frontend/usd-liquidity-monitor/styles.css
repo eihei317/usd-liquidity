@@ -1229,6 +1229,12 @@ h1 {
 .brief-sources { margin-top: 8px; }
 .brief-sources summary { color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 .brief-reference { color: var(--muted); margin: 3px 0 8px; font-size: 13px; }
+.linkage-panel { line-height: 1.7; overflow-wrap: anywhere; }
+.linkage-date { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--muted); font-size: 14px; }
+.linkage-date select { padding: 6px 12px; font: inherit; color: var(--text); background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; }
+.linkage-panel .investment-table td { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+.linkage-panel .investment-table td:first-child { min-width: 9em; font-weight: 600; }
+.linkage-panel .investment-refs { padding-top: 12px; border-top: 1px solid var(--border); }
 .brief-watch { margin-top: 18px; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--bg-soft); }
 .brief-watch > h3:first-child { margin-top: 0; }
 .brief-watch p { margin-bottom: 0; }

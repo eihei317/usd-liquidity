@@ -48,6 +48,8 @@ class Publication(unittest.TestCase):
         latest = script.parents[1] / 'output/latest'
         package = pipeline.read(latest / 'model_input.json')
         research = sample_assessment()
+        research['market_focus'] = {'scope': '暂无明确主因', 'label': '证据不够', 'reason': '没有可比观测。',
+                                    'recheck': '等待下一期收盘。', 'fact_ids': []}
         research['expectations']['fact_ids'] = ['coverage:direct_expectations']
         facts, _ = _collect_facts(package)
         research['change_fact_ids'] = [fid for fid, fact in facts.items()
@@ -105,7 +107,7 @@ class Publication(unittest.TestCase):
         manifest = pipeline.read(directory / 'manifest.json')
         self.assertEqual(bundle['analysis']['investment_assessment'], record['assessment'])
         self.assertEqual(pointer['published_at_bjt'], record['published_at_bjt'])
-        self.assertEqual('3.6', manifest['method_version'])
+        self.assertEqual('3.7', manifest['method_version'])
         self.assertEqual('collecting', bundle['research_review']['status'])
         self.assertIn('metric:SOFR', bundle['investment_facts']['catalog'])
         self.assertEqual(6, len(bundle['research_review']['records']))
