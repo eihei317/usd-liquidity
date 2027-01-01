@@ -13,10 +13,24 @@ sys.path.insert(0, str(ROOT))
 from scripts import codex_analysis as runner, pipeline
 from scripts.analysis import analysis_output_contract
 from scripts.analysis_validator import ANALYSIS_JSON_SCHEMA
-from scripts.investment_contract import focus_assets
+from scripts.investment_contract import focus_assets, validate_investment
 
 
 class AstraAnalysis(unittest.TestCase):
+    def test_uncertain_attribution_cannot_mask_a_promise(self):
+        def check(text):
+            value = {"investment_assessment": {"market_focus": {"reason": text}}}
+            errors = validate_investment(value, {"research_version": pipeline.RESEARCH_VERSION}, {})
+            return [error for error in errors if "收益承诺" in error]
+
+        uncertain = "尚不能确定下跌由哪项因素引起"
+        self.assertFalse(check(uncertain))
+        self.assertFalse(check("现有数据无法确定上涨的原因。"))
+        for claim in ("明天确定上涨", "确定下跌", "必涨", "必跌", "稳赚", "保证收益"):
+            with self.subTest(claim=claim):
+                self.assertTrue(check(claim))
+                self.assertTrue(check(uncertain + "，但后市" + claim))
+
     def test_focus_and_schema_summary(self):
         package = {"research_version": pipeline.RESEARCH_VERSION, "data": {"facts": {
             "investment": {"market_facts": [{"fact_id": "market:CBBTCUSD:level", "status": "ok", "value": 1}]}}}}

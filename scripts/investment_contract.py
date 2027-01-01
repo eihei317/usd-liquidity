@@ -208,6 +208,10 @@ def validate_investment(candidate, package, facts, unfresh=None):
     for path, text in _strings(value):
         if re.search(r"[-+]?\d[\d,.]*\s*(?:%|bps?\b|bn\b|mn\b|美元|日元|指数点|倍)", text, re.I):
             errors.append(path + ": 数值必须通过事实表呈现，禁止手抄市场数字或编造目标/概率/仓位")
-        if re.search(r"必涨|必跌|稳赚|保证收益|确定上涨|确定下跌", text):
+        # “尚不能确定下跌由哪项因素引起” questions attribution of a past
+        # move. Exclude only that phrase, then check the rest of the sentence.
+        claim = re.sub(r"(?:不能|无法|难以|未能|尚未|不足以)确定(?:上涨|下跌)"
+                       r"(?=由|是由|的?(?:主因|原因|成因|驱动因素))", "", text)
+        if re.search(r"必涨|必跌|稳赚|保证收益|确定上涨|确定下跌", claim):
             errors.append(path + ": 不得作确定收益承诺")
     return errors

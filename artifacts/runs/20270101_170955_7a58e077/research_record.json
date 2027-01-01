@@ -1,0 +1,200 @@
+{
+  "schema_version": "3.0",
+  "run_id": "20270101_170955_7a58e077",
+  "method_version": "3.9",
+  "model": "gpt-6.3-astra",
+  "source_generated_at_bjt": "2027-01-01T00:51:33+08:00",
+  "source_data_as_of": "2026-12-31",
+  "published_at_bjt": "2027-01-01T17:09:56.180490+08:00",
+  "input_sha256": "44df0b05616044e3800062eed974742351e04d59112a83549562187725687cd4",
+  "dedupe_key": "b34523d19e556e03e06d12e17338303fa27c306a6cbad1441446d5d0c3967816",
+  "historical_snapshot": false,
+  "assessment": {
+    "summary": "未来几周最重要的是银行准备金能否企稳，以及年末偏高的抵押融资成本能否回落。财政部现金余额近月下降提供了一定支持，银行拆借平稳也是限制悲观判断的主要证据。中期实际收益率仍高，高收益债融资的额外成本最近一期有所上升。美股估值受到的限制较明确，比特币反弹尚未得到美元资金持续改善的印证。",
+    "change_summary": "较上一份快照，新增的高收益债利差扩大，投资级债利差持平，低评级企业续借债务的条件略有恶化。市场回购价格和常备回购用量均沿用原读数，资金面总判断不变。",
+    "equities": {
+      "liquidity_bias": "压制",
+      "confidence": "中等",
+      "horizon": "2—4周",
+      "summary": "较高的实际收益率是美股持有环境的主要限制，远期盈利占比较高的成长股更敏感。信用利差偏高也使需要频繁续借的低评级企业面临额外成本。",
+      "transmission": "实际无风险收益率上升会降低远期利润的现值。近月中期实际收益率净上升，抵押融资溢价尚未消退，投资者承担额外风险的意愿可能受限。银行拆借平稳，减轻了对融资全面收缩的担忧。",
+      "confirmation": "标普和纳斯达克综合指数最近一个交易日均回落，近月累计也下跌，但最近几个交易日标普仍略有上涨。美股隐含波动率回升后，未来一个月的波动报价仍低于过去一个月的实际波动，两者之差处于此前一年分布的低位。该差距本身不能判断股价方向。截至2026-12-28的历史联动研究中，美债定价在近期和此前的短窗口均较重要，较长窗口的整体拟合很弱，最新股价变化仍有其他可能解释。",
+      "invalidation": "若五年和七年实际收益率连续回落，且高收益债利差同步收窄，将把美股流动性判断由压制调回中性。",
+      "coverage_limits": "缺少经济增长和盈利预期修正，无法判断利率回落带来的估值改善能否抵消盈利风险。",
+      "fact_ids": [
+        "metric:DFII5",
+        "metric:DFII7",
+        "trend:DFII5:20obs",
+        "trend:DFII7:20obs",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "trend:EFFR:5obs",
+        "metric:BAMLH0A0HYM2",
+        "metric:BAMLC0A0CM",
+        "market:SP500:level",
+        "market:SP500:5obs",
+        "market:SP500:20obs",
+        "market:NASDAQCOM:level",
+        "market:NASDAQCOM:20obs",
+        "metric:VIXCLS",
+        "option:SPX:iv_minus_rv21",
+        "diagnostic:SP500:linkage",
+        "coverage:growth_earnings"
+      ]
+    },
+    "bitcoin": {
+      "liquidity_bias": "中性",
+      "confidence": "低",
+      "horizon": "2—4周",
+      "summary": "美元融资环境对比特币的支持有限。现货价格已有反弹，持续宽松的持有环境仍缺少证据。",
+      "transmission": "较高的实际收益率增加持有无息资产的机会成本，抵押融资偏贵也可能限制杠杆资金的风险承受能力。财政现金回流和最近一期回购溢价收窄提供了部分缓解，尚未形成持续改善的趋势。",
+      "confirmation": "比特币最新日价上涨，最近几个日价及近月窗口均录得反弹，较长窗口仍明显下跌。截至2026-12-28的历史研究中，近期美债定价组解释力相对较强，此前窗口则以短期融资为主，较长窗口拟合很弱。该研究按相邻美股交易日端点计算比特币累计收益，包含跨周末走势，与连续日价口径不同，无法据此将反弹归因于美元资金改善。",
+      "invalidation": "若回购溢价连续扩大并伴随银行隔夜融资利率上行，将把比特币的美元流动性判断由中性调为压制。",
+      "coverage_limits": "缺少比特币现货申赎资金及合约杠杆数据，无法确认新增资金入场或去杠杆是否完成。",
+      "fact_ids": [
+        "market:CBBTCUSD:level",
+        "market:CBBTCUSD:5obs",
+        "market:CBBTCUSD:20obs",
+        "market:CBBTCUSD:60obs",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "metric:EFFR",
+        "metric:OBFR",
+        "metric:DFII5",
+        "metric:DFII7",
+        "trend:TGA:20obs",
+        "diagnostic:CBBTCUSD:linkage",
+        "coverage:btc_flows_leverage"
+      ]
+    },
+    "expectations": {
+      "status": "部分覆盖",
+      "summary": "旧金山联储期限结构模型提供了平均预期短率和期限溢价的估计。此前一个月，两年期平均预期短率总体上升，十年期期限溢价也有所增加。最新模型早于美债市场行情，且缺少直接的短期利率期货定价、调查共识及事件预期差，市场已经计入多少政策变化仍未知。",
+      "fact_ids": [
+        "metric:FRBSF_EXPECTED_SHORT_2Y",
+        "metric:FRBSF_TERM_PREMIUM_2Y",
+        "metric:FRBSF_EXPECTED_SHORT_10Y",
+        "metric:FRBSF_TERM_PREMIUM_10Y",
+        "trend:FRBSF_EXPECTED_SHORT_2Y:20obs",
+        "trend:FRBSF_TERM_PREMIUM_10Y:20obs",
+        "coverage:direct_expectations"
+      ]
+    },
+    "scenarios": {
+      "base": {
+        "path": "年末额外借款需求逐渐消退，银行拆借保持稳定，回购仍略贵。较高的实际收益率继续限制美股估值，比特币缺少明确的美元资金推动。",
+        "trigger": "常备回购用量回落，回购溢价没有持续扩大，银行无抵押隔夜利率稳定，中期实际收益率仍处于高位。",
+        "invalidation": "若融资溢价持续扩大并传到银行拆借，或准备金回升且实际收益率持续下降，则转向相应的恶化或改善情景。",
+        "fact_ids": [
+          "metric:SRP_ACCEPTED",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:EFFR",
+          "metric:OBFR",
+          "metric:WRESBAL",
+          "metric:DFII5",
+          "metric:DFII7"
+        ]
+      },
+      "upside": {
+        "path": "财政现金回流补充银行准备金，回购融资成本下降，中期实际收益率回落。成长股估值限制减轻，比特币持有环境也可能改善。",
+        "trigger": "银行准备金在后续周度观测中回升，回购溢价连续收窄，常备回购需求减少，五年和七年实际收益率下降，高收益债利差未扩大。",
+        "invalidation": "若财政部现金余额重新持续增加，准备金回落或回购溢价再次扩大，则宽松判断失效。",
+        "fact_ids": [
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:SRP_ACCEPTED",
+          "metric:DFII5",
+          "metric:DFII7",
+          "metric:BAMLH0A0HYM2"
+        ]
+      },
+      "downside": {
+        "path": "结算后的净筹资需求挤占市场现金，抵押融资压力持续并扩散至银行和企业。融资依赖度高的股票以及对杠杆资金敏感的比特币面临更强限制。",
+        "trigger": "已公告结算后财政部现金余额上升，银行准备金继续减少，回购溢价扩大且常备回购用量维持高位，随后银行拆借利率和企业信用利差同步上行。",
+        "invalidation": "若结算后财政现金余额未持续上升，回购溢价回落且银行拆借保持稳定，则现金短缺扩散的解释缺少支持。",
+        "fact_ids": [
+          "calendar:7d",
+          "metric:TGA",
+          "metric:WRESBAL",
+          "derived:RRP_BUFFER",
+          "derived:SOFR_ANCHOR",
+          "metric:SOFR_VOLUME",
+          "metric:SRP_ACCEPTED",
+          "metric:EFFR",
+          "metric:OBFR",
+          "metric:BAMLH0A0HYM2",
+          "metric:BAMLC0A0CM"
+        ]
+      }
+    },
+    "next_checks": [
+      "先补齐2026-12-31的回购成交量、银行拆借利率和回购利率相对同日准备金利率的溢价，与2026-12-30的溢价比较。若溢价持续扩大且银行融资也变贵，调紧判断。若溢价持续收窄且常备回购需求消退，调松判断。若仅官方工具用量偏高、市场利率仍平稳，暂缓改判。",
+      "核对年初已公告结算的到期偿还额及实际净筹资，再看财政部现金余额和更新后的周度准备金是否出现方向相反的变化。",
+      "跟踪五年、七年实际收益率能否连续回落，同时核对名义利率下降主要来自实际利率还是通胀补偿。",
+      "观察高收益债利差的回升是否延续并扩散至投资级债，结合美股波动率判断企业续借条件是否普遍恶化。",
+      "对齐比特币日价与美元融资观测，核验反弹是否伴随融资成本下降，并等待日元汇率及离岸美元指标更新。"
+    ],
+    "change_fact_ids": [
+      "comparison:BAMLH0A0HYM2",
+      "comparison:BAMLC0A0CM",
+      "comparison:SOFR",
+      "comparison:SRP_ACCEPTED"
+    ],
+    "market_focus": {
+      "label": "高收益债利差与美股波动",
+      "scope": "暂无明确主因",
+      "reason": "2026-12-29至2026-12-30，标普回落，高收益债利差扩大，股市隐含波动率上升，与风险偏好降温相符。同期五年期实际利率小幅回落，且从2026-12-22至2026-12-30，标普累计仍略有上升。信用和波动率也可能跟随股价变化，现有证据不足以识别行情主因。",
+      "recheck": "观察信用利差扩大和隐含波动率上升能否延续，并核对实际利率回落期间的股市表现。若信用利差迅速收窄，则降低风险偏好恶化这一解释的权重。",
+      "fact_ids": [
+        "market:SP500:level",
+        "market:SP500:5obs",
+        "metric:BAMLH0A0HYM2",
+        "metric:VIXCLS",
+        "metric:DFII5"
+      ]
+    },
+    "btc_focus": {
+      "label": "比特币反弹与美元融资成本",
+      "scope": "暂无明确主因",
+      "reason": "2026-12-29至2026-12-30，比特币日价上升，回购溢价和五年期实际利率同时回落，融资及持有成本下降是候选解释。比特币从2026-12-25开始的累计涨幅包含美股休市时段，无法与美元融资的多期窗口直接对齐。单日同步变化对持续改善的支持较弱。",
+      "recheck": "等待覆盖相同起止日期的融资和币价数据。若回购溢价继续收窄且币价反弹延续，再核对实际利率是否同步回落。若融资重新变贵而币价继续走强，应降低美元资金改善这一解释的权重。",
+      "fact_ids": [
+        "market:CBBTCUSD:level",
+        "market:CBBTCUSD:5obs",
+        "derived:SOFR_ANCHOR",
+        "metric:SOFR_VOLUME",
+        "metric:DFII5"
+      ]
+    }
+  },
+  "entry_rule": "first valid price date >= UTC publication date + 2 calendar days",
+  "evaluation_cutoff_rule": "price date <= UTC evaluation date - 2 calendar days",
+  "record_type": "prospective_research_observation",
+  "watch_reference": {
+    "fact_id": "derived:SOFR_ANCHOR",
+    "id": "SOFR_ANCHOR",
+    "value": 4.999999999999982,
+    "unit": "bp",
+    "as_of": "2026-12-30",
+    "source": null,
+    "frequency": "日频，纽约联储约 8:00 ET 发布",
+    "method_version": "2.0",
+    "measurement": null,
+    "basis": [
+      [
+        "metric:IORB",
+        "FRED CSV",
+        "%"
+      ],
+      [
+        "metric:SOFR",
+        "NY Fed Markets API",
+        "%"
+      ]
+    ]
+  },
+  "previous_run_id": "20270101_170028_466d4b34"
+}
